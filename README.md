@@ -119,6 +119,62 @@ G:1234 ANTOAN
 
 Nếu dùng LCD 20x4, dòng 3 và dòng 4 vẫn hiển thị thêm gas và trạng thái chi tiết hơn.
 
+## Hiển thị LCD cửa
+
+LCD cửa cũng được viết ngắn để LCD 16x2 vẫn nhìn được trạng thái chính.
+
+Màn hình chờ:
+
+```text
+CUA:KHOA PIN/VT
+PIN:     A:ADMIN
+```
+
+Khi nhập PIN:
+
+```text
+CUA:KHOA PIN/VT
+PIN:***      #OK
+```
+
+Ý nghĩa:
+
+- `CUA:KHOA`: cửa đang đóng/khóa.
+- `PIN/VT`: có thể mở bằng PIN hoặc vân tay.
+- `A:ADMIN`: bấm `A` để vào quản trị.
+- `#OK`: bấm `#` để xác nhận PIN.
+- `*`: xóa/hủy thao tác, hiển thị ở dòng phụ nếu dùng LCD 20x4.
+
+Một số màn hình trạng thái khác:
+
+```text
+CUA:MO THANHCONG
+DONG SAU 5 GIAY
+```
+
+```text
+SAI XAC THUC
+LAN:1/3 Sai ma
+```
+
+```text
+CANHBAO:SAI 3LAN
+KHOA TAM 10 GIAY
+```
+
+```text
+ADMIN 1+VT 2-VT
+3PIN 4DEM D:OUT
+```
+
+Trong Admin Menu:
+
+- `1+VT`: thêm vân tay.
+- `2-VT`: xóa vân tay.
+- `3PIN`: đổi PIN mở cửa.
+- `4DEM`: đếm số vân tay đã lưu.
+- `D:OUT`: thoát Admin.
+
 ## Admin Menu
 
 - `A`: vào nhập Master PIN.

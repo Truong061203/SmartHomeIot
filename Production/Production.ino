@@ -251,69 +251,81 @@ void hienThiManHinhCho() {
   adminNhap = "";
 
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("KHOA CUA THONG MINH");
-  lcdCua.setCursor(0, 1); lcdCua.print("Nhap PIN/Van tay");
-  lcdCua.setCursor(0, 2); lcdCua.print("PIN: ");
-  lcdCua.setCursor(0, 3); lcdCua.print("A: Quan tri");
+  lcdCua.setCursor(0, 0); lcdCua.print("CUA:KHOA PIN/VT");
+  lcdCua.setCursor(0, 1); lcdCua.print("PIN:     A:ADMIN");
+  lcdCua.setCursor(0, 2); lcdCua.print("#:OK  *:XOA");
+  lcdCua.setCursor(0, 3); lcdCua.print("A:Quan tri");
 }
 
 void capNhatDongPINNguoiDung() {
-  lcdCua.setCursor(0, 2);
-  lcdCua.print("PIN:                ");
-  lcdCua.setCursor(5, 2);
+  lcdCua.setCursor(0, 1);
+  lcdCua.print("PIN:             ");
+  lcdCua.setCursor(4, 1);
   inSaoMatKhau(maDangNhap);
+  lcdCua.setCursor(13, 1);
+  lcdCua.print("#OK");
 }
 
 void hienThiKhoaTam() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("!! CANH BAO !!");
-  lcdCua.setCursor(0, 1); lcdCua.print("Sai qua 3 lan");
-  lcdCua.setCursor(0, 2); lcdCua.print("Khoa tam 15 giay");
-  lcdCua.setCursor(0, 3); lcdCua.print("Cho he thong mo lai");
+  lcdCua.setCursor(0, 0); lcdCua.print("CANHBAO:SAI 3LAN");
+  lcdCua.setCursor(0, 1); lcdCua.print("KHOA TAM 10 GIAY");
+  lcdCua.setCursor(0, 2); lcdCua.print("Cho he thong mo");
+  lcdCua.setCursor(0, 3); lcdCua.print("lai tu dong");
 }
 
 void hienThiNhapMaster() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("CHE DO QUAN TRI");
-  lcdCua.setCursor(0, 1); lcdCua.print("Nhap Master PIN");
-  lcdCua.setCursor(0, 2); lcdCua.print("PIN: ");
+  lcdCua.setCursor(0, 0); lcdCua.print("ADMIN:MASTER PIN");
+  lcdCua.setCursor(0, 1); lcdCua.print("PIN:             ");
+  lcdCua.setCursor(4, 1);
   inSaoMatKhau(adminNhap);
-  lcdCua.setCursor(0, 3); lcdCua.print("#: OK  D: Thoat");
+  lcdCua.setCursor(13, 1);
+  lcdCua.print("#OK");
+  lcdCua.setCursor(0, 2); lcdCua.print("#:OK  *:HUY");
+  lcdCua.setCursor(0, 3); lcdCua.print("D:Thoat admin");
 }
 
 void hienThiAdminMenu() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("MENU QUAN TRI");
-  lcdCua.setCursor(0, 1); lcdCua.print("1 Them  2 Xoa VT");
-  lcdCua.setCursor(0, 2); lcdCua.print("3 Doi PIN 4 DemVT");
-  lcdCua.setCursor(0, 3); lcdCua.print("D: Thoat");
+  lcdCua.setCursor(0, 0); lcdCua.print("ADMIN 1+VT 2-VT");
+  lcdCua.setCursor(0, 1); lcdCua.print("3PIN 4DEM D:OUT");
+  lcdCua.setCursor(0, 2); lcdCua.print("1:Them 2:Xoa VT");
+  lcdCua.setCursor(0, 3); lcdCua.print("3:Doi PIN 4:Dem");
 }
 
 void hienThiNhapID(String tieuDe) {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print(tieuDe.substring(0, 20));
-  lcdCua.setCursor(0, 1); lcdCua.print("Nhap ID 1-127");
-  lcdCua.setCursor(0, 2); lcdCua.print("ID: ");
+  lcdCua.setCursor(0, 0); lcdCua.print(tieuDe.substring(0, 16));
+  lcdCua.setCursor(0, 1); lcdCua.print("ID:");
   lcdCua.print(adminNhap);
-  lcdCua.setCursor(0, 3); lcdCua.print("#: OK  D: Thoat");
+  lcdCua.print(" #OK DOUT");
+  lcdCua.setCursor(0, 2); lcdCua.print("Nhap ID 1-127");
+  lcdCua.setCursor(0, 3); lcdCua.print("*:Huy thao tac");
 }
 
 void hienThiNhapPINMoi() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("DOI MA PIN MO CUA");
-  lcdCua.setCursor(0, 1); lcdCua.print("Nhap PIN moi");
-  lcdCua.setCursor(0, 2); lcdCua.print("PIN: ");
+  lcdCua.setCursor(0, 0); lcdCua.print("DOI PIN:NHAP MOI");
+  lcdCua.setCursor(0, 1); lcdCua.print("PIN:             ");
+  lcdCua.setCursor(4, 1);
   inSaoMatKhau(adminNhap);
-  lcdCua.setCursor(0, 3); lcdCua.print("#: OK  D: Thoat");
+  lcdCua.setCursor(13, 1);
+  lcdCua.print("#OK");
+  lcdCua.setCursor(0, 2); lcdCua.print("Toi thieu 3 so");
+  lcdCua.setCursor(0, 3); lcdCua.print("*:Huy D:Thoat");
 }
 
 void hienThiXacNhanPIN() {
   lcdCua.clear();
   lcdCua.setCursor(0, 0); lcdCua.print("XAC NHAN PIN MOI");
-  lcdCua.setCursor(0, 1); lcdCua.print("Nhap lai PIN");
-  lcdCua.setCursor(0, 2); lcdCua.print("PIN: ");
+  lcdCua.setCursor(0, 1); lcdCua.print("PIN:             ");
+  lcdCua.setCursor(4, 1);
   inSaoMatKhau(adminNhap);
-  lcdCua.setCursor(0, 3); lcdCua.print("#: OK  D: Thoat");
+  lcdCua.setCursor(13, 1);
+  lcdCua.print("#OK");
+  lcdCua.setCursor(0, 2); lcdCua.print("Nhap lai PIN moi");
+  lcdCua.setCursor(0, 3); lcdCua.print("*:Huy D:Thoat");
 }
 
 void thongBaoLCD(String dong1, String dong2, String dong3 = "", String dong4 = "") {
@@ -330,7 +342,7 @@ void moCua(String lyDo) {
   soLanSai = 0;
   maDangNhap = "";
 
-  thongBaoLCD("MO CUA THANH CONG", lyDo, "Tu dong dong sau 5s");
+  thongBaoLCD("CUA:MO THANHCONG", "DONG SAU 5 GIAY", lyDo);
   ghiLog("CUA", "Mo cua - " + lyDo);
 
   servoCua.write(GOC_MO_CUA);
@@ -353,7 +365,7 @@ void dongCuaTheoTimer() {
 
   if (Blynk.connected()) Blynk.virtualWrite(V8, 0);
 
-  thongBaoLCD("CUA DA DONG", "Trang thai an toan");
+  thongBaoLCD("CUA:DONG ANTOAN", "PIN/VT DE MO CUA");
   delay(300);
   hienThiManHinhCho();
 }
@@ -363,12 +375,15 @@ void xuLySaiXacThuc(String nguonSai) {
   soLanSai++;
 
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("XAC THUC THAT BAI");
-  lcdCua.setCursor(0, 1); lcdCua.print(nguonSai.substring(0, 20));
-  lcdCua.setCursor(0, 2); lcdCua.print("Sai lan: ");
+  lcdCua.setCursor(0, 0); lcdCua.print("SAI XAC THUC");
+  lcdCua.setCursor(0, 1); lcdCua.print("LAN:");
   lcdCua.print(soLanSai);
   lcdCua.print("/");
   lcdCua.print(SO_LAN_SAI_TOI_DA);
+  lcdCua.print(" ");
+  lcdCua.print(nguonSai.substring(0, 8));
+  lcdCua.setCursor(0, 2); lcdCua.print("Nguon:");
+  lcdCua.print(nguonSai.substring(0, 13));
 
   ghiLog("CUA", "Sai xac thuc - " + nguonSai + " lan=" + String(soLanSai));
   bipNgan(2, 100);
@@ -396,7 +411,7 @@ void xuLyKhoaTam() {
   soLanSai = 0;
   capNhatCoiBaoDong();
 
-  thongBaoLCD("HET KHOA TAM", "Moi nhap lai");
+  thongBaoLCD("HET KHOA TAM", "MOI NHAP LAI");
   delay(300);
   hienThiManHinhCho();
   ghiLog("AN_NINH", "Het khoa tam");
@@ -1045,8 +1060,8 @@ void khoiTaoLCD() {
   lcdCua.init();
   lcdCua.backlight();
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("HE THONG SMART HOME");
-  lcdCua.setCursor(0, 1); lcdCua.print("Dang khoi dong...");
+  lcdCua.setCursor(0, 0); lcdCua.print("CUA:KHOI DONG");
+  lcdCua.setCursor(0, 1); lcdCua.print("CHO HE THONG...");
 }
 
 void khoiTaoServo() {
