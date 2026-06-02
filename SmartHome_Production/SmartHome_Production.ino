@@ -20,7 +20,9 @@
   - PIN mo cua luu trong Preferences, rut dien khong mat.
 */
 
-#include "secrets.h"
+#define BLYNK_TEMPLATE_ID   "TMPL6Z-Z1EwdM"
+#define BLYNK_TEMPLATE_NAME "Smart Home ESP32"
+#define BLYNK_AUTH_TOKEN    "s42tLhPq197BE5oMJY_wzvs-O5SKoqo5"
 
 #include <WiFi.h>
 #include <BlynkSimpleEsp32.h>
@@ -33,8 +35,8 @@
 #include <Preferences.h>
 
 // ================= WIFI =================
-char ssid[] = WIFI_SSID;
-char pass[] = WIFI_PASS;
+char ssid[] = "TP-LINK_B104";
+char pass[] = "87791822";
 
 // ================= PINOUT ESP32 38 CHAN =================
 #define DHT_PIN       4

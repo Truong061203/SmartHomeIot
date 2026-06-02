@@ -2,11 +2,11 @@
 
 Sketch chinh de phat trien: `SmartHome_Production/SmartHome_Production.ino`.
 
-## Cau hinh secret
+## Cau hinh Blynk va WiFi
 
-1. Copy `SmartHome_Production/secrets.example.h` thanh `SmartHome_Production/secrets.h`.
-2. Dien Blynk token va WiFi that vao `secrets.h`.
-3. `secrets.h` da nam trong `.gitignore`, khong commit len Git.
+Blynk token va WiFi dang nam truc tiep trong `SmartHome_Production/SmartHome_Production.ino` de Arduino IDE nap code nhanh.
+
+Neu dua repo len GitHub/public, nen doi token/mat khau hoac tach lai cau hinh truoc khi push.
 
 ## Huong don don dep file
 
