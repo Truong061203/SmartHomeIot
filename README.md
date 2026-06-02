@@ -9,6 +9,7 @@
 - Mở cửa bằng keypad, vân tay hoặc Blynk.
 - Tự đóng cửa bằng servo sau 5 giây.
 - Khóa tạm 10 giây nếu nhập sai PIN/vân tay quá 3 lần.
+- Bỏ qua đọc gas 30 giây đầu khi khởi động để tránh MQ2 làm quạt bật giả.
 - Admin Menu trên keypad để thêm/xóa vân tay và đổi PIN mở cửa.
 - Đọc nhiệt độ/độ ẩm bằng DHT11.
 - Đọc khí gas bằng MQ2, bật còi và quạt hút khi vượt ngưỡng.
@@ -72,6 +73,8 @@ thành:
 const bool RELAY_ACTIVE_LOW = false;
 ```
 
+Khi khởi động, code ép tất cả relay về OFF. Riêng MQ2 được bỏ qua 30 giây đầu vì cảm biến gas thường cần ổn định sau khi cấp nguồn; nếu không bỏ qua, giá trị gas có thể cao giả và làm quạt hút bật ngay. Sau thời gian này, gas phải vượt ngưỡng 2 lần đọc liên tiếp thì quạt mới tự bật theo cảnh báo.
+
 ## Blynk Virtual Pin
 
 | Virtual Pin | Chức năng |
@@ -100,6 +103,46 @@ Bản này dùng Blynk Event `bao_dong` để gửi cảnh báo gas hoặc cản
 8. Chạm touch phòng khách/phòng ngủ để test đèn.
 9. Quan sát DHT11 và MQ2 trên LCD, Serial Monitor và Blynk.
 10. Test Admin Menu bằng `A`, nhập `9999#`.
+
+Khi kiểm tra WiFi, xem Serial Monitor các dòng dạng:
+
+```text
+[WIFI] Ket noi SSID: ...
+[WIFI] Da ket noi IP: ...
+```
+
+Nếu thấy `Khong ket noi`, kiểm tra lại tên WiFi/mật khẩu và chắc chắn WiFi đó có băng tần `2.4GHz`. ESP32 thường không kết nối được WiFi chỉ phát `5GHz`.
+
+LCD cửa cũng hiển thị trạng thái kết nối lúc khởi động:
+
+```text
+WIFI:DANG NOI
+ten-wifi
+```
+
+```text
+WIFI:OK
+192.168.x.x
+```
+
+```text
+BLYNK:OK
+Da dong bo app
+```
+
+Nếu lỗi:
+
+```text
+WIFI:LOI
+Chay offline
+```
+
+hoặc:
+
+```text
+BLYNK:LOI
+Chay offline
+```
 
 ## Hiển thị LCD môi trường
 
@@ -163,17 +206,29 @@ KHOA TAM 10 GIAY
 ```
 
 ```text
-ADMIN 1+VT 2-VT
-3PIN 4DEM D:OUT
+1 THEM VT 2 XOA
+3 DOI PIN 4 DEM
 ```
 
 Trong Admin Menu:
 
-- `1+VT`: thêm vân tay.
-- `2-VT`: xóa vân tay.
-- `3PIN`: đổi PIN mở cửa.
-- `4DEM`: đếm số vân tay đã lưu.
-- `D:OUT`: thoát Admin.
+- `1 THEM VT`: thêm vân tay.
+- `2 XOA`: xóa vân tay.
+- `3 DOI PIN`: đổi PIN/mật khẩu mở cửa bằng keypad, không phải đổi Master PIN `9999`.
+- `4 DEM`: đếm số vân tay đã lưu trong cảm biến.
+- `D:<- THOAT`: bấm `D` để thoát Admin Menu.
+
+## Logic PIR hành lang
+
+PIR chỉ tự tắt đèn nếu đèn được bật bởi PIR. Nếu bật đèn hành lang bằng Blynk `V5`, hệ thống hiểu đó là bật tay và PIR sẽ không tự tắt.
+
+Logic đang dùng:
+
+- Khi PIR chuyển từ `LOW` sang `HIGH`: bật đèn hành lang.
+- Sau `10` giây: nếu đèn đang bật do PIR thì tự tắt.
+- Nếu PIR giữ `HIGH` quá lâu do module delay/retrigger/nhiễu, timer không bị reset liên tục nữa, nên đèn không sáng mãi.
+
+Nếu đèn vẫn sáng lâu bất thường, kiểm tra biến trở thời gian trên module PIR. Một số module có núm chỉnh delay, nếu vặn quá cao thì chân OUT giữ `HIGH` rất lâu.
 
 ## Admin Menu
 

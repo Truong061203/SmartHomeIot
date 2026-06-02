@@ -35,9 +35,11 @@
 #include <Preferences.h>
 
 // ================= WIFI =================
-char ssid[] = "TP-LINK_B104";
-char pass[] = "87791822";
+// char ssid[] = "TP-LINK_B104";
+// char pass[] = "87791822";
 
+char ssid[] = "VFAST Mesh";
+char pass[] = "vfast@8386#";
 // ================= PINOUT ESP32 38 CHAN =================
 #define DHT_PIN       4
 #define DHT_TYPE      DHT11
@@ -82,11 +84,13 @@ const unsigned long CHU_KY_CAP_NHAT_LCD = 1500;
 const unsigned long CHU_KY_GUI_BLYNK = 5000;
 
 const unsigned long BO_QUA_NHAP_LUC_KHOI_DONG = 3000;
+const unsigned long BO_QUA_GAS_LUC_KHOI_DONG = 30000;
 const unsigned long CHONG_DOI_KEYPAD = 250;
 const unsigned long CHONG_DOI_TOUCH = 300;
 
 const int NGUONG_GAS_BAT_CANH_BAO = 1800;
 const int NGUONG_GAS_TAT_CANH_BAO = 1500;
+const int SO_LAN_DOC_GAS_CANH_BAO = 2;
 
 // ================= LCD =================
 LiquidCrystal_I2C lcdMoiTruong(0x26, 20, 4);
@@ -154,15 +158,18 @@ enum TrangThaiGas {
 
 TrangThaiGas trangThaiGas = GAS_AN_TOAN;
 unsigned long thoiDiemGasAnToan = 0;
+int soLanGasVuotNguong = 0;
 
 // ================= BIEN THIET BI =================
 bool quatHut = false;
 bool quatAppMuonBat = false;
 bool denPhongKhach = false;
 bool denHanhLang = false;
+bool denHanhLangTuPIR = false;
 bool denPhongNgu = false;
 bool touchPKCu = LOW;
 bool touchPNCu = LOW;
+bool pirCu = LOW;
 
 // ================= TIMER =================
 unsigned long thoiDiemKhoiDong = 0;
@@ -185,6 +192,10 @@ void ghiLog(String module, String noiDung) {
 }
 
 // ================= RELAY =================
+void datRelayVeMucTat(int chan) {
+  digitalWrite(chan, RELAY_ACTIVE_LOW ? HIGH : LOW);
+}
+
 void ghiRelay(int chan, bool bat) {
   if (RELAY_ACTIVE_LOW) digitalWrite(chan, bat ? LOW : HIGH);
   else digitalWrite(chan, bat ? HIGH : LOW);
@@ -288,10 +299,10 @@ void hienThiNhapMaster() {
 
 void hienThiAdminMenu() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("ADMIN 1+VT 2-VT");
-  lcdCua.setCursor(0, 1); lcdCua.print("3PIN 4DEM D:OUT");
-  lcdCua.setCursor(0, 2); lcdCua.print("1:Them 2:Xoa VT");
-  lcdCua.setCursor(0, 3); lcdCua.print("3:Doi PIN 4:Dem");
+  lcdCua.setCursor(0, 0); lcdCua.print("1 THEM VT 2 XOA");
+  lcdCua.setCursor(0, 1); lcdCua.print("3 DOI PIN 4 DEM");
+  lcdCua.setCursor(0, 2); lcdCua.print("PIN=MK mo cua");
+  lcdCua.setCursor(0, 3); lcdCua.print("D:<- THOAT");
 }
 
 void hienThiNhapID(String tieuDe) {
@@ -334,6 +345,11 @@ void thongBaoLCD(String dong1, String dong2, String dong3 = "", String dong4 = "
   lcdCua.setCursor(0, 1); lcdCua.print(dong2.substring(0, 20));
   lcdCua.setCursor(0, 2); lcdCua.print(dong3.substring(0, 20));
   lcdCua.setCursor(0, 3); lcdCua.print(dong4.substring(0, 20));
+}
+
+void hienThiKetNoi(String dong1, String dong2 = "", String dong3 = "", String dong4 = "") {
+  thongBaoLCD(dong1, dong2, dong3, dong4);
+  delay(700);
 }
 
 // ================= CUA =================
@@ -809,16 +825,27 @@ String chuTrangThaiGas() {
 }
 
 void xuLyTrangThaiGas() {
+  if (millis() - thoiDiemKhoiDong < BO_QUA_GAS_LUC_KHOI_DONG) {
+    trangThaiGas = GAS_AN_TOAN;
+    soLanGasVuotNguong = 0;
+    datQuatHut(false, false);
+    return;
+  }
+
   switch (trangThaiGas) {
     case GAS_AN_TOAN:
       if (giaTriGas >= NGUONG_GAS_BAT_CANH_BAO) {
-        trangThaiGas = GAS_CANH_BAO;
-        ghiLog("GAS", "AN TOAN -> CANH BAO");
-        datQuatHut(true, false);
-        if (Blynk.connected()) {
-          guiBaoDong("Canh bao khi gas vuot nguong");
+        soLanGasVuotNguong++;
+        if (soLanGasVuotNguong >= SO_LAN_DOC_GAS_CANH_BAO) {
+          trangThaiGas = GAS_CANH_BAO;
+          ghiLog("GAS", "AN TOAN -> CANH BAO");
+          datQuatHut(true, false);
+          if (Blynk.connected()) {
+            guiBaoDong("Canh bao khi gas vuot nguong");
+          }
         }
       } else {
+        soLanGasVuotNguong = 0;
         datQuatHut(quatAppMuonBat, false);
       }
       break;
@@ -826,6 +853,7 @@ void xuLyTrangThaiGas() {
     case GAS_CANH_BAO:
       datQuatHut(true, false);
       if (giaTriGas <= NGUONG_GAS_TAT_CANH_BAO) {
+        soLanGasVuotNguong = 0;
         trangThaiGas = GAS_THONG_GIO;
         thoiDiemGasAnToan = millis();
         ghiLog("GAS", "CANH BAO -> THONG GIO");
@@ -835,10 +863,12 @@ void xuLyTrangThaiGas() {
     case GAS_THONG_GIO:
       datQuatHut(true, false);
       if (giaTriGas >= NGUONG_GAS_BAT_CANH_BAO) {
+        soLanGasVuotNguong = SO_LAN_DOC_GAS_CANH_BAO;
         trangThaiGas = GAS_CANH_BAO;
         ghiLog("GAS", "THONG GIO -> CANH BAO");
       }
       else if (millis() - thoiDiemGasAnToan >= THOI_GIAN_QUAT_HUT_THEM) {
+        soLanGasVuotNguong = 0;
         trangThaiGas = GAS_AN_TOAN;
         ghiLog("GAS", "THONG GIO -> AN TOAN");
         datQuatHut(quatAppMuonBat, false);
@@ -951,19 +981,24 @@ void xuLyNutChamDen() {
 void xuLyPIRHanhLang() {
   if (millis() - thoiDiemKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
 
-  int pir = digitalRead(PIR_PIN);
-  if (pir == HIGH) {
+  bool pir = digitalRead(PIR_PIN);
+  if (pir == HIGH && pirCu == LOW) {
     lanPhatHienPIRCuoi = millis();
+    denHanhLangTuPIR = true;
     if (!denHanhLang) {
       datDenHanhLang(true);
       ghiLog("PIR", "Co nguoi -> Bat den hanh lang");
     }
   }
 
-  if (denHanhLang && millis() - lanPhatHienPIRCuoi >= THOI_GIAN_GIU_DEN_HL) {
+  if (denHanhLangTuPIR && denHanhLang &&
+      millis() - lanPhatHienPIRCuoi >= THOI_GIAN_GIU_DEN_HL) {
+    denHanhLangTuPIR = false;
     datDenHanhLang(false);
     ghiLog("PIR", "Het thoi gian -> Tat den hanh lang");
   }
+
+  pirCu = pir;
 }
 
 // ================= BLYNK =================
@@ -979,6 +1014,7 @@ BLYNK_WRITE(V4) {
 }
 
 BLYNK_WRITE(V5) {
+  denHanhLangTuPIR = false;
   datDenHanhLang(param.asInt());
 }
 
@@ -1024,22 +1060,30 @@ void khoiTaoChanIO() {
   pinMode(BUZZER_PIN, OUTPUT);
   digitalWrite(BUZZER_PIN, LOW);
 
+  // Dat san muc OFF truoc khi doi sang OUTPUT de han che relay bat nhay luc boot.
+  datRelayVeMucTat(RELAY_FAN);
+  datRelayVeMucTat(RELAY_PK);
+  datRelayVeMucTat(RELAY_HL);
+  datRelayVeMucTat(RELAY_PN);
+
   pinMode(RELAY_FAN, OUTPUT);
   pinMode(RELAY_PK, OUTPUT);
   pinMode(RELAY_HL, OUTPUT);
   pinMode(RELAY_PN, OUTPUT);
 
   // Bat buoc tat tat ca thiet bi khi khoi dong.
-ghiRelay(RELAY_FAN, false);
-ghiRelay(RELAY_PK, false);
-ghiRelay(RELAY_HL, false);
-ghiRelay(RELAY_PN, false);
+  ghiRelay(RELAY_FAN, false);
+  ghiRelay(RELAY_PK, false);
+  ghiRelay(RELAY_HL, false);
+  ghiRelay(RELAY_PN, false);
 
-quatHut = false;
-quatAppMuonBat = false;
-denPhongKhach = false;
-denHanhLang = false;
-denPhongNgu = false;
+  quatHut = false;
+  quatAppMuonBat = false;
+  denPhongKhach = false;
+  denHanhLang = false;
+  denHanhLangTuPIR = false;
+  denPhongNgu = false;
+  pirCu = LOW;
 
   pinMode(PIR_PIN, INPUT);
   pinMode(TOUCH_PK, INPUT);
@@ -1087,8 +1131,13 @@ void khoiTaoVanTay() {
 }
 
 void khoiTaoWiFiBlynk() {
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect(true);
+  delay(200);
+
+  ghiLog("WIFI", "Ket noi SSID: " + String(ssid));
+  hienThiKetNoi("WIFI:DANG NOI", String(ssid).substring(0, 16));
   WiFi.begin(ssid, pass);
-  ghiLog("WIFI", "Dang ket noi...");
 
   unsigned long batDau = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - batDau < 12000) {
@@ -1098,16 +1147,22 @@ void khoiTaoWiFiBlynk() {
   Serial.println();
 
   if (WiFi.status() == WL_CONNECTED) {
-    ghiLog("WIFI", "Da ket noi IP: " + WiFi.localIP().toString());
+    String ip = WiFi.localIP().toString();
+    ghiLog("WIFI", "Da ket noi IP: " + ip);
+    hienThiKetNoi("WIFI:OK", ip);
     Blynk.config(BLYNK_AUTH_TOKEN);
+    hienThiKetNoi("BLYNK:DANG NOI", "Cho cloud...");
     if (Blynk.connect(5000)) {
       ghiLog("BLYNK", "Da ket noi");
+      hienThiKetNoi("BLYNK:OK", "Da dong bo app");
       dongBoTrangThaiBanDauLenBlynk();
     } else {
       ghiLog("BLYNK", "Chua ket noi, chay offline");
+      hienThiKetNoi("BLYNK:LOI", "Chay offline");
     }
   } else {
-    ghiLog("WIFI", "Khong ket noi, chay offline");
+    ghiLog("WIFI", "Khong ket noi, status=" + String(WiFi.status()) + ", chay offline");
+    hienThiKetNoi("WIFI:LOI", "Chay offline", "Kiem tra 2.4GHz");
   }
 }
 
