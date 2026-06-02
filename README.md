@@ -101,6 +101,24 @@ Bản này dùng Blynk Event `bao_dong` để gửi cảnh báo gas hoặc cản
 9. Quan sát DHT11 và MQ2 trên LCD, Serial Monitor và Blynk.
 10. Test Admin Menu bằng `A`, nhập `9999#`.
 
+## Hiển thị LCD môi trường
+
+LCD môi trường được viết ngắn để LCD 16x2 vẫn nhìn được đủ thông tin chính:
+
+```text
+T:25.0C DA:60%
+G:1234 ANTOAN
+```
+
+Ý nghĩa:
+
+- `T`: nhiệt độ.
+- `DA`: độ ẩm.
+- `G`: giá trị khí gas MQ2.
+- `ANTOAN`, `CANHBAO`, `THONGGIO`: trạng thái khí gas.
+
+Nếu dùng LCD 20x4, dòng 3 và dòng 4 vẫn hiển thị thêm gas và trạng thái chi tiết hơn.
+
 ## Admin Menu
 
 - `A`: vào nhập Master PIN.

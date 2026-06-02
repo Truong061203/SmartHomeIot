@@ -858,24 +858,30 @@ void capNhatLCDMoiTruong() {
   if (millis() - lanCapNhatLCDCuoi < CHU_KY_CAP_NHAT_LCD) return;
   lanCapNhatLCDCuoi = millis();
 
+  String trangThaiNgan = chuTrangThaiGas();
+  trangThaiNgan.replace(" ", "");
+
   lcdMoiTruong.clear();
   lcdMoiTruong.setCursor(0, 0);
-  lcdMoiTruong.print("NHIET DO: ");
+  lcdMoiTruong.print("T:");
   lcdMoiTruong.print(nhietDo, 1);
-  lcdMoiTruong.print(" C");
+  lcdMoiTruong.print("C DA:");
+  lcdMoiTruong.print(doAm, 0);
+  lcdMoiTruong.print("%");
 
   lcdMoiTruong.setCursor(0, 1);
-  lcdMoiTruong.print("DO AM   : ");
-  lcdMoiTruong.print(doAm, 0);
-  lcdMoiTruong.print(" %");
+  lcdMoiTruong.print("G:");
+  lcdMoiTruong.print(giaTriGas);
+  lcdMoiTruong.print(" ");
+  lcdMoiTruong.print(trangThaiNgan.substring(0, 8));
 
   lcdMoiTruong.setCursor(0, 2);
-  lcdMoiTruong.print("KHI GAS : ");
+  lcdMoiTruong.print("KHI GAS:");
   lcdMoiTruong.print(giaTriGas);
 
   lcdMoiTruong.setCursor(0, 3);
-  lcdMoiTruong.print("TRANG THAI: ");
-  lcdMoiTruong.print(chuTrangThaiGas().substring(0, 9));
+  lcdMoiTruong.print("TT:");
+  lcdMoiTruong.print(chuTrangThaiGas().substring(0, 16));
 }
 
 // ================= DEN =================
