@@ -60,7 +60,7 @@ char pass[] = "87791822";
 #define RXD2          16
 #define TXD2          17
 
-// Neu relay bi nguoc ON/OFF thi doi true <-> false
+
 const bool RELAY_ACTIVE_LOW = true;
 
 // ================= CAU HINH HE THONG =================

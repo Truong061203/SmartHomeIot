@@ -5,6 +5,9 @@ build/
 *.hex
 *.map
 
+# Old sketches contain historical credentials; keep them local only.
+Archive/*.ino
+
 # Editor/system files
 .vscode/
 .idea/
