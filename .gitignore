@@ -5,6 +5,23 @@ build/
 *.hex
 *.map
 
+# Local dependencies and generated output
+node_modules/
+dist/
+.pio/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local configuration and runtime logs
+.env
+.env.*
+!.env.example
+secrets.h
+*.log
+
 # Old sketches contain historical credentials; keep them local only.
 Archive/*.ino
 
@@ -13,6 +30,9 @@ Archive/*.ino
 .idea/
 *.tmp
 *.bak
+~$*.docx
+~$*.pptx
+~$*.xlsx
 Thumbs.db
 desktop.ini
 .DS_Store

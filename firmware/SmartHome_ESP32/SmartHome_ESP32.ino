@@ -22,7 +22,11 @@
 
 #define BLYNK_TEMPLATE_ID   "TMPL6Z-Z1EwdM"
 #define BLYNK_TEMPLATE_NAME "Smart Home ESP32"
-#define BLYNK_AUTH_TOKEN    "s42tLhPq197BE5oMJY_wzvs-O5SKoqo5"
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#include "secrets.example.h"
+#endif
 
 #include <WiFi.h>
 #include <BlynkSimpleEsp32.h>
@@ -34,12 +38,6 @@
 #include <DHT.h>
 #include <Preferences.h>
 
-// ================= WIFI =================
-// char ssid[] = "TP-LINK_B104";
-// char pass[] = "87791822";
-
-char ssid[] = "VFAST Mesh";
-char pass[] = "vfast@8386#";
 // ================= PINOUT ESP32 38 CHAN =================
 #define DHT_PIN       4
 #define DHT_TYPE      DHT11
@@ -1131,6 +1129,7 @@ void khoiTaoVanTay() {
 }
 
 void khoiTaoWiFiBlynk() {
+  if (ssid[0] == '\0') return;
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true);
   delay(200);

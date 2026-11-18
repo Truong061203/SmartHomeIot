@@ -2,7 +2,7 @@
 
 Đây là dự án nhà thông minh dùng ESP32. Bản chính để nạp code là:
 
-`Production/Production.ino`
+`firmware/SmartHome_ESP32/SmartHome_ESP32.ino`
 
 ## Chức năng chính
 
@@ -19,28 +19,39 @@
 - Hiển thị trạng thái trên 2 LCD I2C.
 - Điều khiển và xem dữ liệu qua Blynk App/Web.
 
-## Cấu trúc cần push lên GitHub
-
-Chỉ cần push các file này:
+## Cấu trúc thư mục dự án
 
 ```text
-.gitignore
-README.md
-Production/Production.ino
+SmartHomeIot/
+├── README.md                       # Tổng quan và hướng dẫn vận hành
+├── PROJECT_CONTEXT.md              # Đề bài và hướng phát triển
+├── .gitignore
+├── firmware/
+│   ├── README.md
+│   └── SmartHome_ESP32/
+│       └── SmartHome_ESP32.ino      # Chương trình nạp ESP32
+└── docs/
+    ├── README.md                   # Mục lục tài liệu và quy ước đặt tên
+    └── course-project/             # Tài liệu đồ án cơ sở ngành
+        ├── report.docx
+        └── system-analysis-draft.docx
 ```
 
-Không push các file `.ino` trong `Archive/` vì đó là bản cũ và có thể chứa token, mật khẩu WiFi hoặc thông tin email cũ.
+Chỉ tạo thư mục khi có nội dung cần lưu. Các phần AI, web, phần cứng và tài liệu tốt nghiệp sẽ bổ sung khi bắt đầu triển khai.
+
+Xem [đề bài và hướng phát triển](PROJECT_CONTEXT.md), [mục lục tài liệu và quy ước đặt tên](docs/README.md).
 
 ## Cấu hình WiFi và Blynk
 
-Trong `Production/Production.ino`, sửa các dòng này theo WiFi hoặc hotspot đang dùng:
+Trong `firmware/SmartHome_ESP32/`, sao chép `secrets.example.h` thành `secrets.h` và điền thông tin WiFi và Blynk của thiết bị:
 
 ```cpp
+#define BLYNK_AUTH_TOKEN "TOKEN_CUA_THIET_BI"
 char ssid[] = "TEN_WIFI_HOAC_HOTSPOT";
 char pass[] = "MAT_KHAU_WIFI";
 ```
 
-Blynk token đang nằm trực tiếp trong code để Arduino IDE có thể nạp ngay. Nếu repo để public, cần đổi token/mật khẩu trước khi push.
+Git bỏ qua `secrets.h`. Nếu chưa tạo file này, sketch dùng cấu hình mẫu và chạy ngoại tuyến.
 
 ## Chân kết nối phần cứng
 
@@ -93,7 +104,7 @@ Bản này dùng Blynk Event `bao_dong` để gửi cảnh báo gas hoặc cản
 
 ## Cách test nhanh
 
-1. Nạp `Production/Production.ino` vào ESP32.
+1. Nạp `firmware/SmartHome_ESP32/SmartHome_ESP32.ino` vào ESP32.
 2. Mở Serial Monitor tốc độ `115200`.
 3. Kiểm tra LCD sáng và hệ thống kêu còi 1 lần khi khởi động.
 4. Nhập `123#` trên keypad để mở cửa.
