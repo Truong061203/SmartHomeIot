@@ -84,6 +84,7 @@ public partial class App : Application
             .CreateLogger();
 
         GanBatLoiToanCuc();
+        GhiCanhBaoThieuModel();
 
         try
         {
@@ -108,6 +109,14 @@ public partial class App : Application
                 "SmartHome", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(-1);
         }
+    }
+
+    private static void GhiCanhBaoThieuModel()
+    {
+        var thieu = KiemTraModel.TimFileThieu();
+        if (thieu.Count > 0)
+            Log.Warning("Thiếu model nhận diện trong {ThuMuc}: {Files}. Nhận diện khuôn mặt bị tắt.",
+                KiemTraModel.ThuMuc, string.Join(", ", thieu));
     }
 
     // Dang ky interface -> lop that. Cac Service/ViewModel moi them vao day.

@@ -10,3 +10,6 @@ data/
 *.db
 *.db-shm
 *.db-wal
+
+# Model nhan dien (chep canh exe khi build, khong dua len git)
+models/
