@@ -1,0 +1,12 @@
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Du lieu chay that (anh khuon mat, CSDL) khong dua len git
+data/
+*.db
+*.db-shm
+*.db-wal

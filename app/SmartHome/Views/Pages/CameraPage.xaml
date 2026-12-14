@@ -1,0 +1,251 @@
+﻿<UserControl x:Class="SmartHome.Views.Pages.CameraPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:pages="clr-namespace:SmartHome.Views.Pages"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CameraViewModel}"
+             d:DesignWidth="1600" d:DesignHeight="1000">
+  <!-- Thiet ke: trang Camera, man 1.1 / 1.2 / 1.3 / 3.1 / 3.3 / 3.4 -->
+  <Grid>
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+        <Border DockPanel.Dock="Top" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Margin="0,0,0,10"/>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding ThanhDuoiPhai}" Style="{StaticResource StatusBarText}"/>
+        <TextBlock Text="{Binding ThanhDuoiTrai}" Style="{StaticResource StatusBarText}"/>
+      </DockPanel>
+
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="+ Thêm camera" Style="{StaticResource ButtonCompact}"
+                    VerticalAlignment="Top" Command="{Binding MoThemCommand}"/>
+            <StackPanel>
+              <TextBlock Text="Camera" Style="{StaticResource TextPageTitle}"/>
+              <TextBlock Text="{Binding TomTat}" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+            </StackPanel>
+          </DockPanel>
+
+          <Border Style="{StaticResource BannerDanger}" Margin="0,16,0,0"
+                  Visibility="{Binding CoMatTinHieu, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding CanhBaoMatTinHieu}" TextWrapping="Wrap"/>
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+            <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocCamera" Content="{Binding NhanTatCa}"
+                         IsChecked="{Binding LocTatCa, Mode=OneWay}"
+                         Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocCamera.TatCa}"/>
+            <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocCamera" Content="{Binding NhanDangChay}"
+                         IsChecked="{Binding LocDangChay, Mode=OneWay}"
+                         Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocCamera.DangChay}"/>
+            <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocCamera" Content="{Binding NhanMatTinHieu}"
+                         IsChecked="{Binding LocMatTinHieu, Mode=OneWay}"
+                         Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocCamera.MatTinHieu}"/>
+            <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocCamera" Content="{Binding NhanDaTat}"
+                         IsChecked="{Binding LocDaTat, Mode=OneWay}"
+                         Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocCamera.DaTat}"/>
+          </StackPanel>
+
+          <Border Style="{StaticResource TableCard}" Margin="0,16,0,0">
+            <StackPanel>
+              <Grid Height="44" Margin="20,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="56"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="170"/>
+                  <ColumnDefinition Width="120"/>
+                  <ColumnDefinition Width="110"/>
+                  <ColumnDefinition Width="56"/>
+                  <ColumnDefinition Width="56"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="STT" Style="{StaticResource TableHeaderText}"/>
+                <TextBlock Grid.Column="1" Text="CAMERA" Style="{StaticResource TableHeaderText}"/>
+                <TextBlock Grid.Column="2" Text="NGUỒN" Style="{StaticResource TableHeaderText}"/>
+                <TextBlock Grid.Column="3" Text="TRẠNG THÁI" Style="{StaticResource TableHeaderText}"/>
+                <TextBlock Grid.Column="4" Text="XỬ LÝ" Style="{StaticResource TableHeaderText}"/>
+                <TextBlock Grid.Column="5" Text="HÔM NAY" Style="{StaticResource TableHeaderText}"/>
+              </Grid>
+
+              <Border Style="{StaticResource TableRow}" Visibility="{Binding BangTrong, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding DongTrong}" Style="{StaticResource TableCellMuted}"/>
+              </Border>
+
+              <ItemsControl ItemsSource="{Binding DongHienThi}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:CameraDongViewModel}">
+                    <Border Style="{StaticResource TableRow}">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="56"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="170"/>
+                          <ColumnDefinition Width="170"/>
+                          <ColumnDefinition Width="120"/>
+                          <ColumnDefinition Width="110"/>
+                          <ColumnDefinition Width="56"/>
+                          <ColumnDefinition Width="56"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Stt}" Style="{StaticResource TableCellMuted}"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Ten}" Style="{StaticResource TableCell}" FontWeight="Bold"/>
+                          <Border Style="{StaticResource TagTest}"
+                                  Visibility="{Binding LaNguonTest, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="TEST" Style="{StaticResource TagTestText}"/>
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding MoTaNguon}" Style="{StaticResource TableCellMuted}"/>
+                        <TextBlock Grid.Column="3" Text="{Binding MoTaTrangThai}" Style="{StaticResource CameraStatusText}"/>
+                        <TextBlock Grid.Column="4" Text="{Binding XuLy}" Style="{StaticResource TableCell}"/>
+                        <TextBlock Grid.Column="5" Text="{Binding HomNay}" Style="{StaticResource TableCell}"/>
+
+                        <Button Grid.Column="6" Command="{Binding MoKioskCommand}" Style="{StaticResource ButtonIcon}"
+                                HorizontalAlignment="Left" AutomationProperties.Name="Mở Kiosk">
+                          <Border Style="{StaticResource KioskIconBox}">
+                            <Viewbox Width="22" Height="22">
+                              <!-- Khung 24x24 de hinh (toa do 4..20) nam giua, khong bi Viewbox day lech -->
+                              <Path Style="{StaticResource KioskIcon}" Width="24" Height="24"
+                                    Data="M4,8 V5 A1,1 0 0 1 5,4 H8 M16,4 H19 A1,1 0 0 1 20,5 V8 M20,16 V19 A1,1 0 0 1 19,20 H16 M8,20 H5 A1,1 0 0 1 4,19 V16 M8.4,10.5 A0.6,0.6 0 1 0 9.6,10.5 A0.6,0.6 0 1 0 8.4,10.5 M14.4,10.5 A0.6,0.6 0 1 0 15.6,10.5 A0.6,0.6 0 1 0 14.4,10.5 M9,15 C10,16 11,16.4 12,16.4 C13,16.4 14,16 15,15"/>
+                            </Viewbox>
+                          </Border>
+                        </Button>
+
+                        <ToggleButton x:Name="NutMenu" Grid.Column="7" Content="⋯" Style="{StaticResource ButtonIcon}"
+                                      HorizontalAlignment="Left" AutomationProperties.Name="Thao tác camera"
+                                      IsChecked="{Binding MenuMo}"
+                                      IsHitTestVisible="{Binding IsOpen, ElementName=Menu, Converter={StaticResource DaoBool}}"/>
+                        <Popup x:Name="Menu" Grid.Column="7" PlacementTarget="{Binding ElementName=NutMenu}"
+                               Placement="Bottom" HorizontalOffset="-190" StaysOpen="False" AllowsTransparency="True"
+                               IsOpen="{Binding MenuMo}">
+                          <Border Style="{StaticResource MenuPanel}">
+                            <StackPanel>
+                              <Button Style="{StaticResource MenuItemButton}" Command="{Binding SuaCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                  <Path Style="{StaticResource MenuIcon}" Data="M4,20 H8 L18.5,9.5 A2.1,2.1 0 0 0 15.5,6.5 L5,17 Z"/>
+                                  <TextBlock Text="Sửa"/>
+                                </StackPanel>
+                              </Button>
+                              <Button Style="{StaticResource MenuItemButton}" Command="{Binding BatCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                  <Path Style="{StaticResource MenuIcon}" Data="M7,5 V19 L18,12 Z"/>
+                                  <TextBlock Text="Bật"/>
+                                </StackPanel>
+                              </Button>
+                              <Button Style="{StaticResource MenuItemButton}" Command="{Binding TatCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                  <Path Style="{StaticResource MenuIcon}" Data="M6,6 H18 V18 H6 Z"/>
+                                  <TextBlock Text="Tắt"/>
+                                </StackPanel>
+                              </Button>
+                              <Border BorderBrush="{StaticResource BrushRowBorder}" BorderThickness="0,1,0,0" Margin="0,4"/>
+                              <Button Style="{StaticResource MenuItemButton}" Command="{Binding XoaCommand}"
+                                      Foreground="{StaticResource BrushDanger}">
+                                <StackPanel Orientation="Horizontal">
+                                  <Path Style="{StaticResource MenuIcon}"
+                                        Data="M4,7 H20 M10,11 V17 M14,11 V17 M6,7 L7,20 H17 L18,7 M9,7 V4 H15 V7"/>
+                                  <TextBlock Text="Xoá camera"/>
+                                </StackPanel>
+                              </Button>
+                            </StackPanel>
+                          </Border>
+                        </Popup>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource BannerWarning}" Margin="0,16,0,0"
+                  Visibility="{Binding DanhSachTrong, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Chưa có camera: nhận diện đang dừng. Cửa vẫn mở được bằng vân tay và PIN." TextWrapping="Wrap"/>
+          </Border>
+
+          <Border Style="{StaticResource BannerWarning}" Margin="0,16,0,0"
+                  Visibility="{Binding KhongCameraNaoChay, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Nhận diện đang tắt: chưa bật camera nào. Cửa vẫn mở được bằng vân tay và PIN." TextWrapping="Wrap"/>
+          </Border>
+
+          <TextBlock Text="{Binding Loi}" Style="{StaticResource TextSub}" Foreground="{StaticResource BrushDanger}" Margin="0,12,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- Man 2.1 / 2.2 / 3.2: hop Them / Sua camera -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHopCamera, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <pages:HopCameraView DataContext="{Binding HopCamera}" Margin="0,24"/>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Man 3.3: xoa, phai nhap dung ten -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHoiXoa, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <Border Style="{StaticResource DialogSmall}">
+        <StackPanel>
+          <StackPanel Margin="28,28,28,16">
+            <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource BrushDangerSoft}" HorizontalAlignment="Left">
+              <Viewbox Width="20" Height="20">
+                <Path Stroke="{StaticResource BrushDanger}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" Data="M12,3 L22,20 H2 Z M12,10 V14 M12,17 V17.01"/>
+              </Viewbox>
+            </Border>
+            <TextBlock Text="{Binding TieuDeXoa}" Style="{StaticResource TextBase}" FontSize="20" FontWeight="Bold"
+                       Margin="0,16,0,8"/>
+            <TextBlock Style="{StaticResource TextSub}" FontSize="15" TextWrapping="Wrap"
+                       Text="Camera bị gỡ khỏi danh sách. Lịch sử nhận diện vẫn được giữ. Thêm lại được bằng nút Thêm camera."/>
+            <TextBlock Text="{Binding NhanNhapTen}" Style="{StaticResource TextBase}" FontSize="13" FontWeight="Bold"
+                       Margin="0,16,0,6"/>
+            <TextBox Text="{Binding TenNhapXoa, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputText}"
+                     Height="42" FontSize="15"/>
+          </StackPanel>
+          <Border Style="{StaticResource DialogFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyXoaCommand}"
+                      Margin="0,0,10,0"/>
+              <Button Content="Xoá camera" Style="{StaticResource ButtonCompactDanger}" Command="{Binding XacNhanXoaCommand}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Man 3.4: toast co Hoan tac -->
+    <Border Style="{StaticResource Toast}" Margin="0,0,0,36"
+            Visibility="{Binding CoToast, Converter={StaticResource BoolToVisibility}}">
+      <Grid>
+        <DockPanel Margin="16,14,10,17">
+          <Viewbox DockPanel.Dock="Left" Width="20" Height="20" VerticalAlignment="Top" Margin="0,2,12,0">
+            <Path Stroke="{StaticResource BrushSuccess}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round" Data="M5,12 L10,17 L19,7"/>
+          </Viewbox>
+          <Button DockPanel.Dock="Right" Style="{StaticResource ButtonIcon}" Width="28" Height="28" VerticalAlignment="Top"
+                  Foreground="{StaticResource BrushNavUserRole}" Command="{Binding DongToastCommand}"
+                  AutomationProperties.Name="Đóng">
+            <Path Stroke="{StaticResource BrushNavUserRole}" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round" Data="M0,0 L10,10 M10,0 L0,10"/>
+          </Button>
+          <StackPanel>
+            <TextBlock Text="{Binding ToastTieuDe}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                       Foreground="{StaticResource BrushTextOnPrimary}"/>
+            <TextBlock Text="{Binding ToastPhu}" Style="{StaticResource TextBase}" FontSize="13"
+                       Foreground="{StaticResource BrushNavUserRole}" Margin="0,2,0,0"/>
+            <Button Content="Hoàn tác" Style="{StaticResource ButtonLink}" Command="{Binding HoanTacCommand}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Visibility="{Binding ToastCoHoanTac, Converter={StaticResource BoolToVisibility}}"/>
+          </StackPanel>
+        </DockPanel>
+        <Border Height="3" VerticalAlignment="Bottom" Background="{StaticResource BrushSuccess}" CornerRadius="0,0,14,14"
+                RenderTransformOrigin="0,0.5">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="{Binding ToastConLai}"/>
+          </Border.RenderTransform>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

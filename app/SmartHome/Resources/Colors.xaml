@@ -1,0 +1,59 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="BrushBackground" Color="#F6F7F4"/>
+    <SolidColorBrush x:Key="BrushSurface" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="#1A2321"/>
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="#3D4A47"/>
+    <SolidColorBrush x:Key="BrushTextMuted" Color="#5A6864"/>
+    <SolidColorBrush x:Key="BrushTextOnPrimary" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="BrushBorder" Color="#D5DBD8"/>
+    <SolidColorBrush x:Key="BrushBorderInput" Color="#C9D1CD"/>
+
+    <SolidColorBrush x:Key="BrushPrimary" Color="#0F766E"/>
+    <SolidColorBrush x:Key="BrushPrimaryLight" Color="#1F9D8A"/>
+    <SolidColorBrush x:Key="BrushPrimarySoft" Color="#E6F3F1"/>
+
+    <SolidColorBrush x:Key="BrushSuccess" Color="#22C55E"/>
+    <SolidColorBrush x:Key="BrushWarningText" Color="#B45309"/>
+    <SolidColorBrush x:Key="BrushWarningBackground" Color="#FBEFD9"/>
+    <SolidColorBrush x:Key="BrushDanger" Color="#B91C1C"/>
+
+    <SolidColorBrush x:Key="BrushChipNeutralBackground" Color="#E6ECE9"/>
+    <SolidColorBrush x:Key="BrushChipNeutralText" Color="#2B3633"/>
+
+    <SolidColorBrush x:Key="BrushCameraBackground" Color="#1A2321"/>
+
+    <SolidColorBrush x:Key="BrushBorderStrong" Color="#B8C2BE"/>
+    <SolidColorBrush x:Key="BrushRowBorder" Color="#E6EAE8"/>
+    <SolidColorBrush x:Key="BrushRowActive" Color="#E6F2EF"/>
+    <SolidColorBrush x:Key="BrushStatusOff" Color="#6B7A76"/>
+    <SolidColorBrush x:Key="BrushNoticeBackground" Color="#FDECC8"/>
+    <SolidColorBrush x:Key="BrushNoticeText" Color="#7A4B00"/>
+    <SolidColorBrush x:Key="BrushDangerSoft" Color="#FEE2E2"/>
+    <SolidColorBrush x:Key="BrushDangerDark" Color="#7F1D1D"/>
+    <SolidColorBrush x:Key="BrushOverlay" Color="#8C111816"/>
+    <SolidColorBrush x:Key="BrushToastBackground" Color="#111816"/>
+
+    <SolidColorBrush x:Key="BrushNavBackground" Color="#1A2321"/>
+    <SolidColorBrush x:Key="BrushNavText" Color="#DCE4E1"/>
+    <SolidColorBrush x:Key="BrushNavGroup" Color="#8FA39D"/>
+    <SolidColorBrush x:Key="BrushNavHover" Color="#2B3633"/>
+    <SolidColorBrush x:Key="BrushNavUserCard" Color="#1AFFFFFF"/>
+    <SolidColorBrush x:Key="BrushNavUserRole" Color="#B7C2BE"/>
+    <SolidColorBrush x:Key="BrushAvatarBackground" Color="#DDE5E2"/>
+
+    <!-- Kiosk (nen toi) -->
+    <SolidColorBrush x:Key="BrushKioskBackground" Color="#111816"/>
+    <SolidColorBrush x:Key="BrushKioskCamera" Color="#26312E"/>
+    <SolidColorBrush x:Key="BrushKioskCard" Color="#1A2321"/>
+    <SolidColorBrush x:Key="BrushKioskChip" Color="#22302D"/>
+    <SolidColorBrush x:Key="BrushKioskText" Color="#F1F4F2"/>
+    <SolidColorBrush x:Key="BrushKioskMuted" Color="#B7C2BE"/>
+    <SolidColorBrush x:Key="BrushKioskLine" Color="#2B3633"/>
+    <SolidColorBrush x:Key="BrushKioskMessage" Color="#E0111816"/>
+    <SolidColorBrush x:Key="BrushKioskUnknown" Color="#94A3B8"/>
+
+</ResourceDictionary>

@@ -1,0 +1,121 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style x:Key="TableCard" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="12"/>
+  </Style>
+
+  <Style x:Key="TableHeaderText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+
+  <Style x:Key="TableCell" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+  </Style>
+
+  <Style x:Key="TableCellMuted" TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+  </Style>
+
+  <!-- Dong camera: can DataContext co DangBat -->
+  <Style x:Key="TableRow" TargetType="Border">
+    <Setter Property="MinHeight" Value="64"/>
+    <Setter Property="Padding" Value="20,0"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding DangBat}" Value="True">
+        <Setter Property="Background" Value="{StaticResource BrushRowActive}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- Chu trang thai camera: can DataContext co TrangThai (TrangThaiCamera) -->
+  <Style x:Key="CameraStatusText" TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushPrimary}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding TrangThai}" Value="DaTat">
+        <Setter Property="Foreground" Value="{StaticResource BrushStatusOff}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding TrangThai}" Value="MatHinh">
+        <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- O bieu tuong mo Kiosk: vien teal khi camera dang bat, xam mo khi tat -->
+  <Style x:Key="KioskIconBox" TargetType="Border">
+    <Setter Property="Width" Value="38"/>
+    <Setter Property="Height" Value="38"/>
+    <Setter Property="CornerRadius" Value="9"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushBorderStrong}"/>
+    <Setter Property="Opacity" Value="0.6"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding DangBat}" Value="True">
+        <Setter Property="BorderBrush" Value="{StaticResource BrushPrimary}"/>
+        <Setter Property="Opacity" Value="1"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="KioskIcon" TargetType="Path">
+    <Setter Property="StrokeThickness" Value="1.8"/>
+    <Setter Property="StrokeStartLineCap" Value="Round"/>
+    <Setter Property="StrokeEndLineCap" Value="Round"/>
+    <Setter Property="StrokeLineJoin" Value="Round"/>
+    <Setter Property="Stroke" Value="{StaticResource BrushBorderStrong}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding DangBat}" Value="True">
+        <Setter Property="Stroke" Value="{StaticResource BrushPrimary}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="BannerWarning" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="16,12"/>
+    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushNoticeText}"/>
+    <Setter Property="TextElement.FontSize" Value="15"/>
+    <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+    <Setter Property="TextElement.FontFamily" Value="{StaticResource FontFamilyBase}"/>
+  </Style>
+
+  <Style x:Key="BannerDanger" TargetType="Border" BasedOn="{StaticResource BannerWarning}">
+    <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushDangerDark}"/>
+  </Style>
+
+  <Style x:Key="InfoBox" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="16,12"/>
+    <Setter Property="TextElement.FontSize" Value="14"/>
+    <Setter Property="TextElement.FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="TextElement.Foreground" Value="{StaticResource BrushTextPrimary}"/>
+  </Style>
+
+  <Style x:Key="StatusBarText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+  </Style>
+
+</ResourceDictionary>

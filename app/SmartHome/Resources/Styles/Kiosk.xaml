@@ -1,0 +1,57 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style x:Key="KioskText" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushKioskText}"/>
+  </Style>
+
+  <Style x:Key="KioskMuted" TargetType="TextBlock" BasedOn="{StaticResource KioskText}">
+    <Setter Property="Foreground" Value="{StaticResource BrushKioskMuted}"/>
+  </Style>
+
+  <Style x:Key="KioskCard" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushKioskCard}"/>
+    <Setter Property="CornerRadius" Value="16"/>
+    <Setter Property="Padding" Value="24"/>
+  </Style>
+
+  <Style x:Key="KioskCardTitle" TargetType="TextBlock" BasedOn="{StaticResource KioskMuted}">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Margin" Value="0,0,0,14"/>
+  </Style>
+
+  <Style x:Key="KioskChip" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushKioskChip}"/>
+    <Setter Property="CornerRadius" Value="20"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="Margin" Value="0,0,10,10"/>
+  </Style>
+
+  <Style x:Key="KioskDot" TargetType="Ellipse">
+    <Setter Property="Width" Value="10"/>
+    <Setter Property="Height" Value="10"/>
+    <Setter Property="Margin" Value="0,0,8,0"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Fill" Value="{StaticResource BrushKioskUnknown}"/>
+  </Style>
+
+  <!-- Cham chip camera: xanh khi co hinh -->
+  <Style x:Key="KioskCameraDot" TargetType="Ellipse" BasedOn="{StaticResource KioskDot}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding CoHinh}" Value="True">
+        <Setter Property="Fill" Value="{StaticResource BrushSuccess}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="KioskMessage" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushKioskMessage}"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="Padding" Value="26,20"/>
+    <Setter Property="Margin" Value="24"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+  </Style>
+</ResourceDictionary>

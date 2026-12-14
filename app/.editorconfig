@@ -1,0 +1,92 @@
+# Quy uoc code cho app SmartHome. Trinh bien dich kiem tra khi build (muc warning).
+# Luat bang chu (khong tu kiem tra duoc) xem app/CLAUDE.md.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{xaml,csproj,props,json}]
+indent_size = 2
+
+[*.cs]
+# ---- Cach viet ----
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = when_multiline:suggestion
+dotnet_sort_system_directives_first = true
+csharp_style_var_when_type_is_apparent = true:suggestion
+dotnet_style_readonly_field = true:warning
+dotnet_diagnostic.IDE0005.severity = warning          # using thua
+dotnet_diagnostic.IDE0161.severity = warning          # namespace dang file-scoped
+
+# ---- Dat ten ----
+# Interface bat dau bang I
+dotnet_naming_rule.interface_i.symbols = sym_interface
+dotnet_naming_rule.interface_i.style = style_i_pascal
+dotnet_naming_rule.interface_i.severity = warning
+dotnet_naming_symbols.sym_interface.applicable_kinds = interface
+dotnet_naming_style.style_i_pascal.required_prefix = I
+dotnet_naming_style.style_i_pascal.capitalization = pascal_case
+
+# Lop, ham, thuoc tinh: PascalCase
+dotnet_naming_rule.types_pascal.symbols = sym_types
+dotnet_naming_rule.types_pascal.style = style_pascal
+dotnet_naming_rule.types_pascal.severity = warning
+dotnet_naming_symbols.sym_types.applicable_kinds = class, struct, enum, method, property, event
+dotnet_naming_style.style_pascal.capitalization = pascal_case
+
+# Truong private: _camelCase
+dotnet_naming_rule.private_field_underscore.symbols = sym_private_field
+dotnet_naming_rule.private_field_underscore.style = style_underscore
+dotnet_naming_rule.private_field_underscore.severity = warning
+dotnet_naming_symbols.sym_private_field.applicable_kinds = field
+dotnet_naming_symbols.sym_private_field.applicable_accessibilities = private
+dotnet_naming_style.style_underscore.required_prefix = _
+dotnet_naming_style.style_underscore.capitalization = camel_case
+
+# Hang so private static readonly / const: cho phep PascalCase (uu tien hon rule tren)
+dotnet_naming_rule.private_const_pascal.symbols = sym_private_const
+dotnet_naming_rule.private_const_pascal.style = style_pascal
+dotnet_naming_rule.private_const_pascal.severity = warning
+dotnet_naming_symbols.sym_private_const.applicable_kinds = field
+dotnet_naming_symbols.sym_private_const.required_modifiers = static, readonly
+dotnet_naming_rule.private_const_pascal2.symbols = sym_const
+dotnet_naming_rule.private_const_pascal2.style = style_pascal
+dotnet_naming_rule.private_const_pascal2.severity = warning
+dotnet_naming_symbols.sym_const.applicable_kinds = field
+dotnet_naming_symbols.sym_const.required_modifiers = const
+
+# ---- Giai phong tai nguyen (Dispose) ----
+dotnet_diagnostic.CA2000.severity = warning           # tao doi tuong IDisposable ma khong Dispose
+dotnet_diagnostic.CA1001.severity = warning           # lop giu truong IDisposable phai la IDisposable
+dotnet_diagnostic.CA2213.severity = warning           # truong IDisposable khong duoc Dispose
+dotnet_diagnostic.CA1816.severity = warning           # Dispose goi GC.SuppressFinalize
+
+# ---- Async / luong ----
+dotnet_diagnostic.CS4014.severity = warning           # goi async ma quen await
+dotnet_diagnostic.CA2012.severity = warning           # dung ValueTask sai cach
+dotnet_diagnostic.CA2016.severity = warning           # quen truyen CancellationToken
+dotnet_diagnostic.CA1849.severity = suggestion        # goi ham dong bo trong ham async
+dotnet_diagnostic.CA2007.severity = none              # WPF can quay lai luong UI, khong ep ConfigureAwait(false)
+
+# ---- Bat loi ----
+dotnet_diagnostic.CA1031.severity = none              # cho phep catch Exception o "bien" (ChayAsync, vong lap nen)
+dotnet_diagnostic.CA2200.severity = warning           # throw ex lam mat stack trace -> dung throw;
+
+# ---- Log ----
+dotnet_diagnostic.CA2254.severity = warning           # mau log phai la chuoi co dinh, khong noi chuoi
+dotnet_diagnostic.CA1848.severity = none              # khong ep dung LoggerMessage (nang cao)
+
+# ---- Giam nhieu cho do an ----
+dotnet_diagnostic.CA1303.severity = none              # cho phep chuoi tieng Viet viet thang
+dotnet_diagnostic.CA1707.severity = none              # cho phep dau _ trong ten test
+dotnet_diagnostic.CA1515.severity = none              # khong ep lop internal
+dotnet_diagnostic.CA1716.severity = none
+
+# Code sinh tu dong (obj/, *.g.cs) khong kiem tra
+[*.{g.cs,g.i.cs}]
+generated_code = true

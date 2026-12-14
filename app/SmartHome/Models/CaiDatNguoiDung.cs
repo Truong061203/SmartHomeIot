@@ -1,0 +1,7 @@
+namespace SmartHome.Models;
+
+// Noi dung data/settings.json: phan nguoi dung doi tren app (appsettings.json la cau hinh cai dat san).
+public sealed class CaiDatNguoiDung
+{
+    public List<CameraNguon> Camera { get; set; } = [];
+}

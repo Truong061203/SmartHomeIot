@@ -1,0 +1,106 @@
+﻿<Window x:Class="SmartHome.Views.KioskWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:SmartHome.Helpers"
+        helpers:MauThanhTieuDe.Nen="{StaticResource BrushKioskBackground}" helpers:MauThanhTieuDe.Chu="{StaticResource BrushNavText}"
+        Icon="/Resources/Icons/app.ico" Title="Kiosk – Nhận diện" WindowState="Maximized" Width="1280" Height="720" MinWidth="960" MinHeight="540"
+        Background="{StaticResource BrushKioskBackground}">
+  <!-- Cua so thuong (thu nho, phong to, X); Esc cung dong duoc -->
+  <Window.InputBindings>
+    <KeyBinding Key="Escape" Command="{Binding DongCommand}"/>
+  </Window.InputBindings>
+
+  <!-- Dung theo khung 1920x1080 cua thiet ke, Viewbox co gian theo man hinh -->
+  <Viewbox Stretch="Uniform">
+    <Grid Width="1920" Height="1080" Margin="0">
+      <Grid Margin="24">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="24"/>
+          <ColumnDefinition Width="520"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Vung camera -->
+        <Border CornerRadius="16" Background="{StaticResource BrushKioskCamera}">
+          <Grid>
+            <Border CornerRadius="16" Visibility="{Binding CoHinh, Converter={StaticResource BoolToVisibility}}">
+              <Border.Background>
+                <ImageBrush ImageSource="{Binding Hinh}" Stretch="UniformToFill"/>
+              </Border.Background>
+            </Border>
+
+            <Border Style="{StaticResource KioskChip}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Style="{StaticResource KioskCameraDot}"/>
+                <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="{Binding ChipCamera}"/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource KioskMuted}" FontSize="28" Text="{Binding ChuGiua}"
+                       HorizontalAlignment="Center" Margin="0,380,0,0" VerticalAlignment="Top"/>
+
+            <Border Style="{StaticResource KioskMessage}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource KioskText}" FontSize="40" FontWeight="Bold" Text="{Binding TieuDe}"/>
+                <TextBlock Style="{StaticResource KioskMuted}" FontSize="20" Margin="0,6,0,0" Text="{Binding PhuDe}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Cot phai -->
+        <Grid Grid.Column="2">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Style="{StaticResource KioskCard}" Padding="28">
+            <StackPanel>
+              <TextBlock Style="{StaticResource KioskText}" FontSize="72" FontWeight="Bold" Text="{Binding Gio}"/>
+              <TextBlock Style="{StaticResource KioskMuted}" FontSize="18" Text="{Binding Ngay}"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Chua co MQTT (A3): chip xam -->
+          <Border Grid.Row="2" Style="{StaticResource KioskCard}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource KioskCardTitle}" Text="TRẠNG THÁI"/>
+              <WrapPanel>
+                <Border Style="{StaticResource KioskChip}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Style="{StaticResource KioskDot}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="ESP32 chưa kết nối"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KioskChip}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Style="{StaticResource KioskDot}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="MQTT chưa kết nối"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KioskChip}">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Style="{StaticResource KioskDot}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="Cửa: không rõ"/>
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Chua co SQLite: chua co lich su -->
+          <Border Grid.Row="4" Style="{StaticResource KioskCard}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource KioskCardTitle}" Text="GẦN ĐÂY"/>
+              <TextBlock Style="{StaticResource KioskMuted}" FontSize="16" Text="Chưa có dữ liệu"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Viewbox>
+</Window>

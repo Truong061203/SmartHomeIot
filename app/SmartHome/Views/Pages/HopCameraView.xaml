@@ -1,0 +1,220 @@
+<UserControl x:Class="SmartHome.Views.Pages.HopCameraView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:models="clr-namespace:SmartHome.Models"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ThemSuaCameraViewModel}">
+  <!-- Thiet ke: trang Camera, man 2.1 (webcam), 2.2 (nguon test), 3.2 (sua) -->
+  <Border Style="{StaticResource DialogLarge}">
+    <StackPanel>
+      <DockPanel Margin="28,22,28,14">
+        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonIcon}" Width="32" Height="32" VerticalAlignment="Top"
+                Command="{Binding HuyCommand}" AutomationProperties.Name="Đóng">
+          <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                StrokeEndLineCap="Round" Data="M0,0 L12,12 M12,0 L0,12"/>
+        </Button>
+        <StackPanel>
+          <TextBlock Text="{Binding TieuDe}" Style="{StaticResource DialogTitle}"/>
+          <TextBlock Text="{Binding PhuDe}" Style="{StaticResource TextBase}" FontSize="13" Margin="0,4,0,0"
+                     Foreground="{StaticResource BrushTextSecondary}"
+                     Visibility="{Binding CoPhuDe, Converter={StaticResource BoolToVisibility}}"/>
+        </StackPanel>
+      </DockPanel>
+
+      <Grid Margin="28,6,28,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="520"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0">
+          <TextBlock Text="LOẠI NGUỒN" Style="{StaticResource LabelCaps}"/>
+          <UniformGrid Columns="3" Margin="-5,14,-5,0" IsHitTestVisible="{Binding DoiLoaiDuoc}">
+            <RadioButton Style="{StaticResource SourceTypeCard}" Margin="5,0" GroupName="LoaiNguon"
+                         IsChecked="{Binding LaWebcam, Mode=OneWay}"
+                         Command="{Binding ChonLoaiCommand}" CommandParameter="{x:Static models:LoaiNguonCamera.Webcam}">
+              <StackPanel>
+                <TextBlock Text="Webcam USB" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                <TextBlock Text="Cắm vào máy này" Style="{StaticResource TextHint}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Style="{StaticResource SourceTypeCard}" Margin="5,0" GroupName="LoaiNguon"
+                         IsChecked="{Binding LaVideo, Mode=OneWay}"
+                         Command="{Binding ChonLoaiCommand}" CommandParameter="{x:Static models:LoaiNguonCamera.Video}">
+              <StackPanel>
+                <TextBlock Text="Video test" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                <TextBlock Text="File video" Style="{StaticResource TextHint}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton Style="{StaticResource SourceTypeCard}" Margin="5,0" GroupName="LoaiNguon"
+                         IsChecked="{Binding LaAnh, Mode=OneWay}"
+                         Command="{Binding ChonLoaiCommand}" CommandParameter="{x:Static models:LoaiNguonCamera.Anh}">
+              <StackPanel>
+                <TextBlock Text="Ảnh test" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                <TextBlock Text="1 ảnh" Style="{StaticResource TextHint}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </RadioButton>
+          </UniformGrid>
+
+          <Border Style="{StaticResource SectionBox}" Margin="0,14,0,0">
+            <StackPanel>
+              <!-- Them webcam: danh sach webcam tim thay -->
+              <StackPanel Visibility="{Binding HienDanhSachWebcam, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Tìm lại" Style="{StaticResource ButtonSmallSecondary}"
+                          Command="{Binding TimLaiCommand}"/>
+                  <TextBlock Text="Camera tìm thấy trên máy" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                             VerticalAlignment="Center"/>
+                </DockPanel>
+                <ListBox ItemsSource="{Binding DanhSachWebcam}" SelectedItem="{Binding WebcamChon}" Margin="0,8,0,0"
+                         BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource WebcamItem}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:WebcamTimThay}">
+                      <TextBlock Text="{Binding Ten}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="Đang tìm camera trên máy…" Style="{StaticResource TextSub}" Margin="0,8,0,0"
+                           Visibility="{Binding DangTim, Converter={StaticResource BoolToVisibility}}"/>
+                <TextBlock Text="Không tìm thấy camera" Style="{StaticResource TextSub}" Margin="0,8,0,0"
+                           Visibility="{Binding KhongThayWebcam, Converter={StaticResource BoolToVisibility}}"/>
+              </StackPanel>
+
+              <TextBlock Text="{Binding WebcamChon.Ten}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                         TextTrimming="CharacterEllipsis"
+                         Visibility="{Binding HienDongSuaWebcam, Converter={StaticResource BoolToVisibility}}"/>
+
+              <!-- Nguon test: file video / anh -->
+              <StackPanel Visibility="{Binding LaNguonTest, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding TieuDeFile}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                <Grid Margin="0,10,0,0">
+                  <Rectangle Stroke="{StaticResource BrushBorderStrong}" StrokeThickness="2" StrokeDashArray="3 2"
+                             RadiusX="8" RadiusY="8" Fill="{StaticResource BrushBackground}"/>
+                  <DockPanel Margin="14,12">
+                    <Button DockPanel.Dock="Right" Content="{Binding NutChonFile}" Style="{StaticResource ButtonSmallSecondary}"
+                            Command="{Binding ChonFileCommand}" VerticalAlignment="Center"/>
+                    <Viewbox DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,12,0" VerticalAlignment="Center">
+                      <Path Stroke="{StaticResource BrushPrimary}" StrokeThickness="1.8" StrokeLineJoin="Round" Width="24" Height="24"
+                            Data="M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14"/>
+                    </Viewbox>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding TenFile}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                                 TextTrimming="CharacterEllipsis"
+                                 Visibility="{Binding CoFile, Converter={StaticResource BoolToVisibility}}"/>
+                      <TextBlock Text="{Binding MoTaFile}" Style="{StaticResource TextHint}" FontSize="13"
+                                 Visibility="{Binding CoFile, Converter={StaticResource BoolToVisibility}}"/>
+                      <TextBlock Text="Chưa chọn file" Style="{StaticResource TextSub}"
+                                 Visibility="{Binding ChuaCoFile, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </Grid>
+                <CheckBox Content="Lặp lại video khi hết" Style="{StaticResource CheckBoxTeal}" IsChecked="{Binding LapLai}"
+                          Margin="0,12,0,0" Visibility="{Binding LaVideo, Converter={StaticResource BoolToVisibility}}"/>
+              </StackPanel>
+
+              <DockPanel Margin="0,12,0,0">
+                <Button DockPanel.Dock="Right" Content="Kiểm tra lại" Style="{StaticResource ButtonSmallSecondary}"
+                        Command="{Binding KiemTraLaiCommand}"/>
+                <TextBlock Text="Xem trước" Style="{StaticResource TextBase}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Style="{StaticResource PreviewBox}" Margin="0,10,0,0">
+                <Grid>
+                  <Image Source="{Binding Hinh}" Stretch="UniformToFill"
+                         Visibility="{Binding HienHinh, Converter={StaticResource BoolToVisibility}}"/>
+                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Visibility="{Binding CoChuXemTruoc, Converter={StaticResource BoolToVisibility}}">
+                    <Viewbox Width="30" Height="30" Margin="0,0,0,8"
+                             Visibility="{Binding MatKetNoi, Converter={StaticResource BoolToVisibility}}">
+                      <Path Stroke="{StaticResource BrushDanger}" StrokeThickness="1.6" StrokeLineJoin="Round" Width="24" Height="24"
+                            StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                            Data="M3,7 H15 V17 H3 Z M15,10 L21,7 V17 L15,14 M2,3 L22,21"/>
+                    </Viewbox>
+                    <TextBlock Text="{Binding ChuXemTruoc}" Style="{StaticResource TextBase}" FontSize="14"
+                               Foreground="{StaticResource BrushStatusOff}" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                  <Border Style="{StaticResource PreviewChip}" HorizontalAlignment="Left"
+                          Visibility="{Binding CoChip, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding ChipTrai}"/>
+                  </Border>
+                  <Border Style="{StaticResource PreviewChip}" HorizontalAlignment="Right"
+                          Visibility="{Binding CoChip, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding ChipPhai}"/>
+                  </Border>
+                </Grid>
+              </Border>
+              <TextBlock Style="{StaticResource TextHint}" Margin="0,10,0,0" TextWrapping="Wrap"
+                         Visibility="{Binding LaVideo, Converter={StaticResource BoolToVisibility}}"
+                         Text="Với ảnh: chọn tab “Ảnh test” rồi chọn file PNG hoặc JPG, hệ thống nhận diện trên ảnh đứng yên."/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <Border Grid.Column="1" BorderBrush="{StaticResource BrushRowBorder}" BorderThickness="1,0,0,0" Margin="24,0,0,0"
+                Padding="24,0,0,0">
+          <StackPanel>
+            <TextBlock Style="{StaticResource TextBase}" FontSize="13">
+              <Run Text="{Binding NhanTen, Mode=OneWay}" FontWeight="Bold"/>
+              <Run Text="*" Foreground="{StaticResource BrushDanger}"/>
+            </TextBlock>
+            <TextBox Text="{Binding Ten, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputTextCompact}"
+                     Margin="0,5,0,0"/>
+            <TextBlock Text="{Binding GoiYTen}" Style="{StaticResource TextHint}" Margin="0,5,0,0"/>
+
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding LaWebcam, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Style="{StaticResource TextBase}" FontSize="13">
+                <Run Text="Độ phân giải" FontWeight="Bold"/>
+                <Run Text="(camera hỗ trợ)" Foreground="{StaticResource BrushStatusOff}"/>
+              </TextBlock>
+              <ComboBox Style="{StaticResource ComboCompact}" Margin="0,5,0,0"
+                        ItemsSource="{Binding CacMuc}" SelectedItem="{Binding MucChon}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:LuaChonDoPhanGiai}">
+                    <TextBlock>
+                      <Run Text="{Binding Nhan, Mode=OneWay}"/><Run Text="{Binding Phu, Mode=OneWay}" FontWeight="Normal"
+                                                                   Foreground="{StaticResource BrushTextSecondary}"/>
+                    </TextBlock>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Text="{Binding GoiYDoPhanGiai}" Style="{StaticResource TextHint}" Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <Border Style="{StaticResource BannerWarning}" Margin="0,14,0,0"
+                    Visibility="{Binding LaNguonTest, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock TextWrapping="Wrap" FontSize="14"
+                         Text="Nguồn TEST chỉ nhận diện và ghi log. Không bao giờ gửi lệnh mở cửa thật. Chỉ Admin dùng được."/>
+            </Border>
+
+            <Border Style="{StaticResource RulesBox}" Margin="0,14,0,0"
+                    Visibility="{Binding HienQuyTac, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <TextBlock Style="{StaticResource TextBase}" FontSize="14">
+                  <Run Text="Quy tắc nhận diện" FontWeight="Bold"/>
+                  <Run Text="(đổi trong Cài đặt)" Foreground="{StaticResource BrushTextSecondary}"/>
+                </TextBlock>
+                <TextBlock Text="{Binding QuyTac}" Style="{StaticResource TextSub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding Loi}" Style="{StaticResource TextSub}" Foreground="{StaticResource BrushDanger}"
+                       TextWrapping="Wrap" Margin="0,12,0,0"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border BorderBrush="{StaticResource BrushRowBorder}" BorderThickness="0,1,0,0" Padding="28,14,28,18">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyCommand}" Margin="0,0,10,0"/>
+            <Button Content="{Binding NutLuu}" Style="{StaticResource ButtonCompact}" Command="{Binding LuuCommand}"/>
+          </StackPanel>
+          <TextBlock Text="{Binding TrangThaiChanDuoi}" Style="{StaticResource TextBase}" FontSize="13"
+                     Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>
