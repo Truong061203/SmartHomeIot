@@ -41,56 +41,49 @@ Trước khi bước vào Đồ án tốt nghiệp, hệ thống đã có nền 
 | | Động cơ `Servo SG90` mở cửa | `GPIO 2` | Góc đóng `0°`, góc mở `90°`, tự đóng sau 5s |
 | | Còi báo động `Buzzer` | `GPIO 15` | Kêu khi có cảnh báo gas hoặc nhập sai quá 3 lần |
 | **Xác thực tại cửa (Cũ)** | Cảm biến vân tay `AS608` (UART2) | `RX: GPIO 16`, `TX: GPIO 17` | Lưu/xóa/nhận diện vân tay |
-| | Bàn phím ma trận `Keypad 4x4` | Hàng: `13, 12, 14, 27`<br>Cột: `26, 25, 33, 32` | Nhập PIN mở cửa (`123`), Master PIN (`9999`) |
+| | Bàn phím ma trận `Keypad 4x4` | Hàng: `13, 12, 14, 27`<br>Cột: `26, 25, 33, 32` | Nhập PIN mở cửa và Master PIN (giá trị không ghi trong tài liệu) |
 | **Hiển thị tại chỗ** | 2 màn hình `LCD 20x4 I2C` | `SDA: GPIO 21`, `SCL: GPIO 22` | `0x26` (Môi trường) & `0x27` (Trạng thái cửa) |
 
 ### 2.2. Những hạn chế của bản Đồ án cơ sở ngành cần nâng cấp ở ĐATN
 - Mới chỉ dùng **vân tay + PIN** tại cửa, chưa có **AI Nhận diện khuôn mặt (Face Recognition)**.
-- Mới điều khiển qua **Blynk có sẵn**, chưa có **Website / App Desktop riêng** có cơ sở dữ liệu, lịch sử sự kiện và **phân quyền người dùng (Admin / Member / Guest)**.
+- Mới điều khiển qua **Blynk có sẵn**, chưa có **Website / App Desktop riêng** có cơ sở dữ liệu, lịch sử sự kiện và **phân quyền người dùng (Admin / Thành viên / Khách)**.
 - Chưa có **Điều khiển bằng giọng nói tích hợp AI (Voice Control & AI Assistant)**.
 
 ---
 
 ## 3. Định hướng Kiến trúc Nâng cấp cho Đồ án Tốt nghiệp
 
-Các khối AI và ứng dụng dưới đây là kế hoạch phát triển. Chỉ tạo thư mục cho từng phần khi bắt đầu triển khai.
+Trạng thái hiện tại và việc tiếp theo xem ở [CLAUDE.md mục 0](CLAUDE.md). Kiến trúc dự kiến theo [kế hoạch V3.0 ngày 08/12/2026](docs/firmware-v3-plan.md). [Đặc tả chức năng](%C4%90%E1%BA%B7c%20t%E1%BA%A3%20ch%E1%BB%A9c%20n%C4%83ng%20%E2%80%93%20Nh%C3%A0%20th%C3%B4ng%20minh%20%28App%20desktop%20C%23%20%2B%20ESP32%29.md) mô tả quyền, giao diện và các kịch bản thực nghiệm.
 
-Để đáp ứng đầy đủ 5 yêu cầu của đề tài Đồ án tốt nghiệp mà vẫn tận dụng tối đa mạch ESP32 sẵn có, hệ thống được chia thành 4 khối phối hợp chặt chẽ:
+### Khối 1. Điều khiển và chấp hành trên ESP32
 
-### Khối 1: Bộ điều khiển trung tâm & Chấp hành (`firmware/SmartHome_ESP32`)
-- Giữ nguyên toàn bộ kết nối cảm biến (`DHT11`, `MQ2`, `PIR`), công tắc `Touch`, `Keypad`, `AS608`, `2 LCD I2C`, `Servo` và `4 Relay`.
-- Bổ sung giao thức giao tiếp hai chiều (qua **MQTT / WebSocket / HTTP REST API**) với Server trung tâm:
-  - Gửi liên tục dữ liệu nhiệt độ, độ ẩm, nồng độ khí gas, trạng thái cửa, trạng thái 4 tải điện và sự kiện mở cửa/cảnh báo lên Server.
-  - Nhận lệnh điều khiển từ **Website/App**, **Mô-đun Nhận diện khuôn mặt** và **Mô-đun Giọng nói AI**.
-  - **Xử lý mất kết nối (Offline Fallback):** Khi mất WiFi/Server, ESP32 tự động chuyển sang chế độ hoạt động độc lập (vẫn mở cửa bằng PIN/vân tay, vẫn bật/tắt đèn bằng nút cảm ứng/PIR, vẫn tự động hú còi và bật quạt hút khi rò rỉ khí gas).
+- Giữ phần cứng, keypad, vân tay, PIR, nút chạm, LCD và xử lý gas tại chỗ.
+- ESP32 V3.0 gửi trạng thái, dữ liệu cảm biến và sự kiện qua MQTT đến Mosquitto trên laptop. App C# gửi lệnh xuống qua cùng broker.
+- Khi mất kết nối tới laptop, ESP32 vẫn xử lý gas và vận hành các chức năng tại chỗ.
 
-### Khối 2: Mô-đun AI Nhận diện khuôn mặt (dự kiến)
-- Sử dụng Camera (Webcam kết nối máy tính/Server hoặc ESP32-CAM) đặt tại khu vực cửa.
-- Phát hiện và nhận diện khuôn mặt theo thời gian thực:
-  - **Người dùng hợp lệ:** Gửi lệnh mở cửa xuống ESP32, ghi log thời gian + tên người dùng + độ tin cậy (%) + thời gian xử lý (ms) vào Database.
-  - **Người dùng không hợp lệ (Người lạ):** Không mở cửa, chụp ảnh lưu vào lịch sử cảnh báo, phát cảnh báo lên Website/App và kích hoạt còi nếu cố tình truy cập trái phép.
+### Khối 2. Nhận diện khuôn mặt
 
-### Khối 3: Mô-đun Điều khiển Giọng nói & AI (dự kiến)
-- Thu âm giọng nói tiếng Việt từ micro trên Website/App.
-- Chuyển giọng nói thành văn bản (Speech-to-Text) và dùng mô hình AI / NLP phân tích ý định (Intent Parsing):
-  - Hỗ trợ lệnh tự nhiên (ví dụ: *"Bật đèn phòng khách"*, *"Mở cửa giúp tôi"*, *"Nhiệt độ trong nhà hiện tại bao nhiêu?"*, *"Tắt hết đèn"*).
-  - Đo và hiển thị **thời gian đáp ứng lệnh (Response Latency)** để phục vụ đánh giá thực nghiệm trong báo cáo.
+- Webcam USB nối vào laptop. App C# nhận diện, kiểm tra quyền mở cửa rồi gửi yêu cầu qua bộ điều phối.
+- Khi phát hiện người lạ, app ghi cảnh báo kèm ảnh theo đặc tả.
+- Ảnh đăng ký lưu theo tên đăng nhập ở `data/faces/<tên đăng nhập>/`, ảnh người lạ ở `data/strangers/<ngày>/`.
 
-### Khối 4: Website / App Điều khiển, Lưu trữ & Cơ chế An toàn (dự kiến)
-- **Giao diện Dashboard:** Hiển thị trực quan thông số cảm biến theo thời gian thực, biểu đồ lịch sử nhiệt độ/độ ẩm/khí gas, luồng camera nhận diện khuôn mặt, nút điều khiển giọng nói và bảng công tắc thiết bị.
-- **Phân quyền người dùng (RBAC):**
-  - `Admin` (Chủ nhà): Toàn quyền điều khiển, đăng ký/xóa khuôn mặt, quản lý tài khoản, cấu hình ngưỡng an toàn, xem toàn bộ nhật ký.
-  - `Member` (Thành viên): Điều khiển đèn/quạt, xem trạng thái môi trường, bị giới hạn quyền quản trị hệ thống/cửa khi khóa an ninh.
-- **Cơ chế an toàn vận hành (Safety Interlock):**
-  - Khi nồng độ khí gas `MQ2` vượt ngưỡng nguy hiểm: Hệ thống tự động cưỡng bức bật quạt hút thông gió, **khóa (chặn) các lệnh từ xa** cố tình tắt quạt hút hoặc bật các tải điện có nguy cơ phát sinh tia lửa cho đến khi khí gas về ngưỡng an toàn.
-  - Mở cửa từ xa qua Internet/giọng nói yêu cầu xác nhận quyền hoặc mã bảo mật để tránh bấm nhầm/ra lệnh nhầm gây mất an ninh.
+### Khối 3. Điều khiển bằng giọng nói
+
+- App thu tiếng Việt từ micro laptop, chuyển thành văn bản bằng Whisper.net và xử lý bằng từ khóa khi ngoại tuyến.
+- Hỗ trợ điều khiển đèn, quạt và đọc thông tin cảm biến. Chức năng mở cửa dùng các phương thức xác thực riêng.
+
+### Khối 4. App C#, lưu trữ và truy cập từ xa
+
+- App desktop trên laptop hiển thị trạng thái, phân quyền Admin/Thành viên/Khách và lưu dữ liệu vào SQLite.
+- Blynk nhận lệnh từ điện thoại hoặc trình duyệt. App C# gửi lệnh qua Mosquitto và phản chiếu trạng thái ESP32 lên Blynk.
+- ESP32 ưu tiên quạt hút khi có cảnh báo gas và từ chối lệnh mở cửa khi đang khóa tạm. Nút mở cửa trên app yêu cầu PIN. Nút V0 trên Blynk được miễn PIN và vẫn chịu kiểm tra hạn lệnh, khóa tạm.
 
 ---
 
 ## 4. Cấu trúc Thư mục Dự án
 
-Cây thư mục hiện tại được duy trì tại [README chính](README.md#cấu-trúc-thư-mục-dự-án). Mục lục tài liệu và quy ước đặt tên nằm tại [docs/README.md](docs/README.md).
+Cây thư mục hiện tại được duy trì tại [README chính](README.md#cấu-trúc-thư-mục-dự-án). Xem [Tài liệu dự án](README.md#tài-liệu-dự-án) để mở các tài liệu trong repo.
 
 Hiện chỉ giữ hai nhóm nội dung: `firmware/` chứa chương trình ESP32, `docs/` chứa tài liệu. Tài liệu đồ án cơ sở ngành nằm trong `docs/course-project/`.
 
-Các thư mục AI, web, phần cứng, báo cáo tốt nghiệp và datasheet sẽ được bổ sung khi có mã nguồn hoặc tài liệu tương ứng. Không tạo sẵn thư mục trống.
+Các thư mục cho app C#, phần cứng, báo cáo tốt nghiệp và datasheet sẽ được bổ sung khi có mã nguồn hoặc tài liệu tương ứng.

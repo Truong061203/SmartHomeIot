@@ -4,9 +4,34 @@
 
 `firmware/SmartHome_ESP32/SmartHome_ESP32.ino`
 
-## Chức năng chính
+> **Hiện trạng ngày 13/12/2026:** sketch trong repo là V3.0-S6c: đã gỡ Blynk SDK, điều khiển đèn/quạt và mở cửa qua MQTT, đổi PIN qua MQTT. **Mới sửa mã, chưa biên dịch, chưa thử trên mạch** (việc A3-01, xong trước 16/12). Trạng thái và việc tiếp theo xem ở [CLAUDE.md mục 0](CLAUDE.md). Blynk sẽ do app C# lo (xem [Kiến trúc V3.0](#kiến-trúc-v30-dự-kiến)).
+>
+> **Cách thử S6b/S6c:**
+> 1. Arduino IDE: cài thư viện **PubSubClient** (Nick O'Leary).
+> 2. Laptop: cài Mosquitto, thêm `listener 1883` và `allow_anonymous true` vào `mosquitto.conf` (chỉ để thử trong mạng nhà), mở cổng 1883 ở Windows Firewall, chạy `ipconfig` lấy IP LAN.
+> 3. `secrets.h`: điền SSID/mật khẩu Wi-Fi 2,4 GHz và thêm `#define MQTT_BROKER_IP "<IP laptop>"`. Để trống thì chạy offline.
+> 4. Nạp sketch, Serial 115200. Thấy `MQTT: Da ket noi` là đạt bước nối.
+> 5. MQTT Explorer nối tới IP laptop, cổng 1883. Publish `ON`/`OFF` vào `home/den/phongkhach|phongngu|hanhlang/set` và `home/quat/set`; đối chiếu relay với `.../state`.
+> 6. Xem `home/moitruong` (JSON mỗi 5 s). Ngắt Wi-Fi ESP32 thì `home/esp32/status` thành `offline`.
+> 7. Cửa (S6c): chờ Serial báo đã có giờ NTP, publish `{"cmd":"OPEN","by":"test","ts":<epoch giây hiện tại>}` vào `home/cua/set`. Cửa mở, `home/cua/state` thành `MO` rồi `DONG`, `home/cua/ketqua` báo kết quả. Gửi lại với `ts` cũ hơn 10 s thì bị bỏ (`TRE`).
+>
+> Khi mất Wi-Fi hoặc broker, cửa, gas, vân tay, PIN vẫn chạy tại chỗ; ESP32 tự nối lại (Wi-Fi 30 s, broker 10 s). Mỗi lần thử nối broker có thể chặn tối đa khoảng 2 s.
 
-- Mở cửa bằng keypad, vân tay hoặc Blynk.
+## Kiến trúc V3.0 dự kiến
+
+```text
+Điện thoại/web ◄──► Blynk Cloud ◄── HTTPS ──► App C# tại nhà ◄──► Mosquitto ◄──► ESP32
+```
+
+- ESP32 bỏ Blynk SDK, chỉ nói MQTT với Mosquitto trên laptop.
+- App C# nhận lệnh từ khuôn mặt, giọng nói, nút trên app và Blynk. Bộ điều phối áp dụng quyền và quy tắc an toàn theo nguồn lệnh trước khi gửi xuống ESP32.
+- Dashboard Blynk gửi yêu cầu điều khiển qua app C# và hiển thị trạng thái ESP32 do app phản chiếu từ Mosquitto.
+- Nút mở cửa trên app C# hỏi lại mật khẩu tài khoản của người bấm; PIN chung chỉ dùng ở keypad. Nút V0 trên Blynk được miễn PIN và vẫn chịu kiểm tra hạn lệnh, khóa tạm.
+- [Kế hoạch firmware V3.0](docs/firmware-v3-plan.md) mô tả các mốc triển khai. [Mục cấu hình mạng V3.0](docs/firmware-v3-plan.md#9-cấu-hình-mạng-v30-và-demo) mô tả màn hình bật/tắt, quét và đổi Wi-Fi qua USB dự kiến cho app C#.
+
+## Chức năng chính (V3.0-S6c)
+
+- Mở cửa bằng keypad, vân tay hoặc lệnh MQTT `home/cua/set` (có kiểm tra giờ NTP, hạn lệnh 10 s, khóa tạm).
 - Tự đóng cửa bằng servo sau 5 giây.
 - Khóa tạm 10 giây nếu nhập sai PIN/vân tay quá 3 lần.
 - Bỏ qua đọc gas 30 giây đầu khi khởi động để tránh MQ2 làm quạt bật giả.
@@ -17,7 +42,7 @@
 - Bật đèn hành lang theo PIR.
 - Bật/tắt đèn phòng khách và phòng ngủ bằng cảm ứng touch.
 - Hiển thị trạng thái trên 2 LCD I2C.
-- Điều khiển và xem dữ liệu qua Blynk App/Web.
+- Điều khiển đèn/quạt và gửi dữ liệu môi trường qua MQTT (Blynk do app C# phản chiếu sau này).
 
 ## Cấu trúc thư mục dự án
 
@@ -25,33 +50,39 @@
 SmartHomeIot/
 ├── README.md                       # Tổng quan và hướng dẫn vận hành
 ├── PROJECT_CONTEXT.md              # Đề bài và hướng phát triển
+├── CLAUDE.md                       # Quyết định đã chốt + luật làm việc (cho AI)
+├── Đặc tả chức năng...md           # Đặc tả chức năng của đồ án tốt nghiệp
 ├── .gitignore
 ├── firmware/
 │   ├── README.md
 │   └── SmartHome_ESP32/
 │       └── SmartHome_ESP32.ino      # Chương trình nạp ESP32
 └── docs/
-    ├── README.md                   # Mục lục tài liệu và quy ước đặt tên
+    ├── firmware-v3-plan.md         # Kế hoạch firmware V3.0 (MQTT) đã duyệt
     └── course-project/             # Tài liệu đồ án cơ sở ngành
-        ├── report.docx
-        └── system-analysis-draft.docx
+        └── report.docx
 ```
 
-Chỉ tạo thư mục khi có nội dung cần lưu. Các phần AI, web, phần cứng và tài liệu tốt nghiệp sẽ bổ sung khi bắt đầu triển khai.
+Chỉ tạo thư mục khi có nội dung cần lưu. Các thư mục cho app C#, phần cứng và tài liệu tốt nghiệp sẽ được bổ sung khi có nội dung tương ứng.
 
-Xem [đề bài và hướng phát triển](PROJECT_CONTEXT.md), [mục lục tài liệu và quy ước đặt tên](docs/README.md).
+### Tài liệu dự án
 
-## Cấu hình WiFi và Blynk
+- [Đề bài và hướng phát triển](PROJECT_CONTEXT.md)
+- [Đặc tả chức năng V3.0](%C4%90%E1%BA%B7c%20t%E1%BA%A3%20ch%E1%BB%A9c%20n%C4%83ng%20%E2%80%93%20Nh%C3%A0%20th%C3%B4ng%20minh%20%28App%20desktop%20C%23%20%2B%20ESP32%29.md)
+- [Kế hoạch firmware V3.0](docs/firmware-v3-plan.md)
+- [Báo cáo đồ án cơ sở ngành](docs/course-project/report.docx)
 
-Trong `firmware/SmartHome_ESP32/`, sao chép `secrets.example.h` thành `secrets.h` và điền thông tin WiFi và Blynk của thiết bị:
+## Cấu hình Wi-Fi và MQTT
+
+Trong `firmware/SmartHome_ESP32/`, sao chép `secrets.example.h` thành `secrets.h` và điền:
 
 ```cpp
-#define BLYNK_AUTH_TOKEN "TOKEN_CUA_THIET_BI"
-char ssid[] = "TEN_WIFI_HOAC_HOTSPOT";
+#define MQTT_BROKER_IP "192.168.x.x"   // IP laptop chạy Mosquitto
+char ssid[] = "TEN_WIFI_2_4GHZ";
 char pass[] = "MAT_KHAU_WIFI";
 ```
 
-Git bỏ qua `secrets.h`. Nếu chưa tạo file này, sketch dùng cấu hình mẫu và chạy ngoại tuyến.
+Git bỏ qua `secrets.h`. Để trống `ssid` hoặc `MQTT_BROKER_IP` thì sketch chạy ngoại tuyến. Đổi mạng cần cập nhật `secrets.h` rồi nạp lại sketch. Dòng `BLYNK_AUTH_TOKEN` cũ (nếu còn) không được dùng nữa.
 
 ## Chân kết nối phần cứng
 
@@ -72,88 +103,56 @@ Git bỏ qua `secrets.h`. Nếu chưa tạo file này, sketch dùng cấu hình 
 | I2C SCL | GPIO 22 |
 | AS608 RX/TX | GPIO 16/17 |
 
-Nếu relay bật/tắt ngược, đổi cấu hình:
+Mỗi relay có cấu hình cực kích riêng (các module trên mạch không cùng loại):
 
 ```cpp
-const bool RELAY_ACTIVE_LOW = true;
+const bool RELAY_FAN_ACTIVE_LOW = false;  // true = LOW là BẬT, false = HIGH là BẬT
+const bool RELAY_PK_ACTIVE_LOW  = true;
+const bool RELAY_HL_ACTIVE_LOW  = false;
+const bool RELAY_PN_ACTIVE_LOW  = true;
 ```
 
-thành:
-
-```cpp
-const bool RELAY_ACTIVE_LOW = false;
-```
+Relay nào bật/tắt ngược thì đổi đúng hằng của relay đó. Để dò cực, đặt `TU_KIEM_TRA_RELAY = true`: lúc khởi động ESP32 lần lượt đặt từng relay ở LOW rồi HIGH (mỗi mức 3 giây) và in log `[TEST]`. Mức nào làm thiết bị BẬT thì module kích mức đó. Dò xong đặt `false`. Log debug `[IO]`, `[RELAY]`, `*_RAW` bật/tắt bằng `DEBUG_IO`.
 
 Khi khởi động, code ép tất cả relay về OFF. Riêng MQ2 được bỏ qua 30 giây đầu vì cảm biến gas thường cần ổn định sau khi cấp nguồn; nếu không bỏ qua, giá trị gas có thể cao giả và làm quạt hút bật ngay. Sau thời gian này, gas phải vượt ngưỡng 2 lần đọc liên tiếp thì quạt mới tự bật theo cảnh báo.
 
-## Blynk Virtual Pin
+## Topic MQTT (S6b/S6c)
 
-| Virtual Pin | Chức năng |
-| --- | --- |
-| V0 | Mở cửa |
-| V1 | Nhiệt độ |
-| V2 | Độ ẩm |
-| V3 | Giá trị khí gas |
-| V4 | Đèn phòng khách |
-| V5 | Đèn hành lang |
-| V6 | Đèn phòng ngủ |
-| V7 | Quạt hút |
-| V8 | Trạng thái cửa |
+| Topic | Hướng | Nội dung |
+| --- | --- | --- |
+| `home/den/phongkhach/set`, `phongngu/set`, `hanhlang/set` | vào ESP32 | `ON` / `OFF` |
+| `home/quat/set` | vào ESP32 | `ON` / `OFF` (gas đang cảnh báo thì quạt ưu tiên gas) |
+| `home/den/.../state`, `home/quat/state` | ra | `ON` / `OFF`, retained |
+| `home/moitruong` | ra, mỗi 5 s | `{"t":..,"h":..,"gas":..,"gas_state":"AN_TOAN"}` |
+| `home/esp32/status` | ra | `online` / `offline` (Last Will), retained |
+| `home/cua/set` | vào ESP32 | `{"cmd":"OPEN","by":"...","ts":<epoch giây>}` |
+| `home/cua/state` | ra | `MO` / `DONG`, retained |
+| `home/cua/ketqua` | ra | `{"by":..,"kq":..}`, ví dụ `TRE`, `KHOA_TAM`, `CHUA_CO_GIO` khi bị từ chối |
+| `home/cua/pin/set` | vào ESP32 | đổi PIN, chi tiết ở [kế hoạch firmware](docs/firmware-v3-plan.md#lát-3--s6c-cửa-qua-mqtt-và-kiểm-tra-an-toàn) |
+| `home/cua/pin/ketqua`, `home/cua/pin/sukien` | ra | kết quả đổi PIN; báo PIN vừa đổi tại keypad (không kèm PIN) |
 
-Bản này dùng Blynk Event `bao_dong` để gửi cảnh báo gas hoặc cảnh báo sai xác thực.
+Cảnh báo gas và sai xác thực hiện chỉ ghi log Serial; gửi qua MQTT làm ở S6d.
 
 ## Cách test nhanh
 
-1. Nạp `firmware/SmartHome_ESP32/SmartHome_ESP32.ino` vào ESP32.
-2. Mở Serial Monitor tốc độ `115200`.
-3. Kiểm tra LCD sáng và hệ thống kêu còi 1 lần khi khởi động.
-4. Nhập `123#` trên keypad để mở cửa.
-5. Chờ 5 giây để servo tự đóng cửa.
-6. Test Blynk `V4`, `V5`, `V6`, `V7` để bật/tắt đèn và quạt.
-7. Di chuyển trước PIR để test đèn hành lang.
-8. Chạm touch phòng khách/phòng ngủ để test đèn.
-9. Quan sát DHT11 và MQ2 trên LCD, Serial Monitor và Blynk.
-10. Test Admin Menu bằng `A`, nhập `9999#`.
+Sau khi lắp lại PCB hoặc đổi dây, đối chiếu [bảng chân kết nối](#chân-kết-nối-phần-cứng). Nạp `firmware/SmartHome_ESP32/SmartHome_ESP32.ino` và mở Serial Monitor ở `115200`. Dùng PIN đang lưu trên ESP32, Master PIN của bản nạp và vân tay đã đăng ký. Với các bước MQTT, chuẩn bị Wi‑Fi 2,4 GHz và [cấu hình Wi-Fi và MQTT](#cấu-hình-wi-fi-và-mqtt).
 
-Khi kiểm tra WiFi, xem Serial Monitor các dòng dạng:
+Để thử riêng phần tại chỗ (log khởi động, keypad, mở cửa), để trống SSID trong `secrets.h` thì ESP32 bỏ qua Wi‑Fi và chạy offline ngay. Nếu có SSID, lúc khởi động ESP32 chờ Wi‑Fi tối đa khoảng 12 giây rồi thử nối broker một lần, sau đó chạy tiếp và tự nối lại nền.
 
-```text
-[WIFI] Ket noi SSID: ...
-[WIFI] Da ket noi IP: ...
-```
+| Mục | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| Khởi động | Bật nguồn hoặc reset ESP32. Quan sát relay, servo, LCD, còi và Serial. | Khi khởi tạo, cả bốn relay tắt, servo về vị trí đóng và hai LCD hiển thị. Serial hiện `Da nap PIN mo cua`. Còi bíp một lần khi khởi tạo xong. LCD cửa hiện `Van tay: OK` nếu AS608 kết nối được. |
+| Mở cửa tại chỗ | Nhập PIN đúng rồi bấm `#`. Sau khi cửa đóng, thử lại bằng vân tay đã đăng ký và nhấc ngón tay ra. | Mỗi lần xác thực đúng, servo mở rồi tự đóng sau khoảng 5 giây. Nếu có MQTT, `home/cua/state` đổi theo. |
+| Khóa tạm | Ngay sau một lần mở hợp lệ và cửa đã đóng, nhập PIN sai rồi bấm `#` ba lần. Trong lúc LCD báo khóa, thử lại bằng PIN đúng và vân tay đã đăng ký. | Lần sai thứ ba kích hoạt còi và khóa tạm khoảng 10 giây. Cửa giữ nguyên khi thử trong thời gian khóa. Khi hết khóa, PIN đúng mở được cửa. Serial ghi dòng `CANH_BAO`. |
+| Menu Admin | Bấm `A`, nhập Master PIN rồi bấm `#`. Bấm `4` để xem số vân tay đã lưu, rồi bấm `D`. | LCD hiện menu Admin, đếm được vân tay nếu AS608 đã kết nối và trở lại màn hình chờ khi thoát. |
+| Đèn tại chỗ | Tắt đèn hành lang bằng MQTT (`home/den/hanhlang/set` = `OFF`) nếu đèn đang bật tay, rồi đi qua PIR. Chạm lần lượt nút phòng khách và phòng ngủ. | PIR bật đèn hành lang. Nếu PIR không phát hiện thêm cạnh lên, đèn tự tắt sau khoảng 10 giây. Mỗi nút chạm đảo trạng thái của đèn tương ứng. |
+| Cảm biến và MQTT | Quan sát nhiệt độ, độ ẩm, gas trên LCD và Serial. Khi đã nối broker, xem `home/moitruong`, gửi `ON`/`OFF` vào ba topic đèn và `home/quat/set`. Thử quạt sau 30 giây đầu khi gas đang ở trạng thái an toàn. | `home/moitruong` cập nhật khoảng 5 giây. Relay phản hồi theo lệnh và `.../state` khớp trạng thái relay. |
+| Gas khi có mạng | Sau 30 giây đầu, dùng tín hiệu mô phỏng MQ-2 trên bàn thử. Giữ giá trị ADC từ `1800` trở lên trong ít nhất hai lần đọc liên tiếp. Gửi `OFF` vào `home/quat/set`, sau đó đưa ADC về `1500` hoặc thấp hơn. | LCD/Serial báo `CANH BAO`, còi và quạt bật, `home/moitruong` có `gas_state` = `CANH_BAO`. Lệnh `OFF` chưa tắt quạt trong lúc cảnh báo hoặc thông gió. Khi chuyển sang `THONG GIO`, còi gas tắt và quạt chạy thêm khoảng 30 giây nếu tín hiệu không vượt lại ngưỡng. Sau đó quạt làm theo lệnh MQTT gần nhất. |
+| Mất Wi‑Fi | Tắt Wi‑Fi mà ESP32 đã được cấu hình để kết nối, rồi khởi động lại mạch. Sau khi khởi tạo xong, thử mở bằng PIN và vân tay, thử nút chạm, PIR và lặp kịch bản mô phỏng gas sau 30 giây đầu. | Khi kết nối thất bại, LCD cửa thoáng hiện `WIFI:LOI` và `Chay offline`. Keypad, vân tay, tự đóng cửa, PIR, nút chạm, LCD và cảnh báo gas tại chỗ vẫn hoạt động. Lệnh MQTT cần kết nối; khi có lại Wi‑Fi và broker, ESP32 tự nối lại và đồng bộ `state`. |
 
-Nếu thấy `Khong ket noi`, kiểm tra lại tên WiFi/mật khẩu và chắc chắn WiFi đó có băng tần `2.4GHz`. ESP32 thường không kết nối được WiFi chỉ phát `5GHz`.
+Nếu Wi‑Fi kết nối được, Serial hiện `Da ket noi IP` và LCD cửa thoáng hiện `WIFI:OK`. Sau đó `MQTT:OK` cho biết đã nối broker, còn `MQTT:LOI` cho biết chưa nối được và ESP32 sẽ thử lại sau.
 
-LCD cửa cũng hiển thị trạng thái kết nối lúc khởi động:
-
-```text
-WIFI:DANG NOI
-ten-wifi
-```
-
-```text
-WIFI:OK
-192.168.x.x
-```
-
-```text
-BLYNK:OK
-Da dong bo app
-```
-
-Nếu lỗi:
-
-```text
-WIFI:LOI
-Chay offline
-```
-
-hoặc:
-
-```text
-BLYNK:LOI
-Chay offline
-```
+Khi thử trên mạch, ghi **Đạt**, **Không đạt** hoặc **Chưa thử** cho từng dòng. Nếu cần chia sẻ log để chẩn đoán, xóa các dòng có PIN hoặc phím vừa nhập trước khi gửi.
 
 ## Hiển thị LCD môi trường
 
@@ -225,13 +224,13 @@ Trong Admin Menu:
 
 - `1 THEM VT`: thêm vân tay.
 - `2 XOA`: xóa vân tay.
-- `3 DOI PIN`: đổi PIN/mật khẩu mở cửa bằng keypad, không phải đổi Master PIN `9999`.
+- `3 DOI PIN`: đổi PIN/mật khẩu mở cửa bằng keypad, không phải đổi Master PIN.
 - `4 DEM`: đếm số vân tay đã lưu trong cảm biến.
 - `D:<- THOAT`: bấm `D` để thoát Admin Menu.
 
 ## Logic PIR hành lang
 
-PIR chỉ tự tắt đèn nếu đèn được bật bởi PIR. Nếu bật đèn hành lang bằng Blynk `V5`, hệ thống hiểu đó là bật tay và PIR sẽ không tự tắt.
+PIR chỉ tự tắt đèn nếu đèn được bật bởi PIR. Nếu bật đèn hành lang bằng MQTT (`home/den/hanhlang/set`), hệ thống hiểu đó là bật tay và PIR sẽ không tự tắt.
 
 Logic đang dùng:
 
@@ -244,7 +243,7 @@ Nếu đèn vẫn sáng lâu bất thường, kiểm tra biến trở thời gia
 ## Admin Menu
 
 - `A`: vào nhập Master PIN.
-- `9999#`: vào Admin Menu.
+- Nhập Master PIN rồi bấm `#`: vào Admin Menu.
 - `1`: thêm vân tay.
 - `2`: xóa vân tay.
 - `3`: đổi PIN mở cửa.

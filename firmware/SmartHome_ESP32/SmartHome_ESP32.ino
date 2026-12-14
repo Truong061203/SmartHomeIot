@@ -1,10 +1,15 @@
 /*
-  SMART HOME ESP32 - V2.5 ADMIN + BLYNK BAO_DONG - NO EMAIL
+  SMART HOME ESP32 - V3.0-S6c MQTT (den + quat + cua)
   Board: ESP32-WROOM-32U 38 chan
 
-  Cap nhat V2.4:
-  - Khong dung Email, chi canh bao ve Blynk App/Web.
-  - Chi dung 1 Event Blynk: bao_dong. Khong gui thong bao khi mo cua.
+  S6b: bo Blynk SDK, dieu khien den/quat qua MQTT (Mosquitto tren laptop).
+  - Subscribe home/den/{phongkhach,phongngu,hanhlang}/set va home/quat/set (ON/OFF).
+  - Publish .../state (retained) moi khi den/quat doi, home/moitruong moi 5 s.
+  - Last Will home/esp32/status = offline; ket noi xong publish online (retained).
+  - Cua, gas, van tay, PIN van chay tai cho khi mat Wi-Fi/broker.
+  - S6c: cua qua MQTT (home/cua/set, kiem tra NTP + han 10 s + khoa tam), doi PIN qua home/cua/pin/set. Canh bao JSON: de S6d.
+
+  Cap nhat V2.4 (giu lai):
   - LCD 20x4 hien thi tieng Viet khong dau.
   - Nhap PIN tren LCD hien thi dang ***.
   - LCD moi truong hien thi Nhiet do, Do am, Khi gas, Trang thai.
@@ -20,16 +25,24 @@
   - PIN mo cua luu trong Preferences, rut dien khong mat.
 */
 
-#define BLYNK_TEMPLATE_ID   "TMPL6Z-Z1EwdM"
-#define BLYNK_TEMPLATE_NAME "Smart Home ESP32"
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
 #include "secrets.example.h"
 #endif
 
+// Dia chi broker Mosquitto (IP laptop trong cung Wi-Fi). Khai bao trong secrets.h:
+//   #define MQTT_BROKER_IP "192.168.x.x"
+// De trong thi tat MQTT, ESP32 chay offline.
+#ifndef MQTT_BROKER_IP
+#define MQTT_BROKER_IP ""
+#endif
+#ifndef MQTT_PORT
+#define MQTT_PORT 1883
+#endif
+
 #include <WiFi.h>
-#include <BlynkSimpleEsp32.h>
+#include <PubSubClient.h>
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <Keypad.h>
@@ -61,11 +74,18 @@
 #define TXD2          17
 
 
-const bool RELAY_ACTIVE_LOW = true;
+// Cuc kich cua tung module relay (do tren mach 12/12/2026):
+// true  = kich muc LOW (LOW la BAT)
+// false = kich muc HIGH (HIGH la BAT)
+const bool RELAY_FAN_ACTIVE_LOW = false;  // quat hut: module kich HIGH
+const bool RELAY_PK_ACTIVE_LOW  = false;  // den phong khach: module kich HIGH (do lai 13/12)
+const bool RELAY_HL_ACTIVE_LOW  = false;  // den hanh lang: module kich HIGH
+const bool RELAY_PN_ACTIVE_LOW  = false;  // den phong ngu: module kich HIGH (do lai 13/12)
 
 // ================= CAU HINH HE THONG =================
 const String PIN_MAC_DINH = "123";
-const String MASTER_PIN = "9999";
+const String PIN_ADMIN_MAC_DINH = "9999";
+String matKhauAdmin = PIN_ADMIN_MAC_DINH;   // Master PIN, luu trong Preferences, doi qua keypad/MQTT
 String matKhauMoCua = PIN_MAC_DINH;
 
 const int SO_LAN_SAI_TOI_DA = 3;
@@ -79,16 +99,29 @@ const unsigned long THOI_GIAN_QUAT_HUT_THEM = 30000;
 
 const unsigned long CHU_KY_DOC_CAM_BIEN = 2000;
 const unsigned long CHU_KY_CAP_NHAT_LCD = 1500;
-const unsigned long CHU_KY_GUI_BLYNK = 5000;
+const unsigned long CHU_KY_GUI_MOI_TRUONG = 5000;
+const unsigned long CHU_KY_THU_LAI_MQTT = 10000;
+const unsigned long CHU_KY_THU_LAI_WIFI = 30000;
 
+// Cac moc bo qua tinh tu luc setup() XONG (thoiDiemXongKhoiDong), rieng gas tinh tu dau setup().
 const unsigned long BO_QUA_NHAP_LUC_KHOI_DONG = 3000;
+const unsigned long BO_QUA_PIR_LUC_KHOI_DONG = 30000;   // PIR can 30-60 s de on dinh
 const unsigned long BO_QUA_GAS_LUC_KHOI_DONG = 30000;
 const unsigned long CHONG_DOI_KEYPAD = 250;
-const unsigned long CHONG_DOI_TOUCH = 300;
+const unsigned long CHONG_DOI_TOUCH = 1500;  // khoa ca 2 nut 1,5 s sau moi lan cham (cat vong lap nhieu relay)
+const unsigned long THOI_GIAN_GIU_TOUCH = 60;          // cham ngan hon: nhieu
+const unsigned long THOI_GIAN_GIU_TOUCH_TOI_DA = 3000; // giu lau hon: coi la ket
+// Module cam ung tren mach ra LOW khi cham, HIGH khi khong cham (do 12/12/2026).
+const bool TOUCH_ACTIVE_LOW = true;
+#define DANG_CHAM(chan) (digitalRead(chan) == (TOUCH_ACTIVE_LOW ? LOW : HIGH))
 
 const int NGUONG_GAS_BAT_CANH_BAO = 1800;
 const int NGUONG_GAS_TAT_CANH_BAO = 1500;
 const int SO_LAN_DOC_GAS_CANH_BAO = 2;
+// Coi gas keu toi thieu 10 s moi lan canh bao, ke ca khi gas tut nhanh.
+// Gas con cao lau hon thi coi keu tiep den khi gas <= NGUONG_GAS_TAT_CANH_BAO.
+const unsigned long THOI_GIAN_COI_GAS_TOI_THIEU = 10000;
+unsigned long thoiDiemBatCanhBaoGas = 0;
 
 // ================= LCD =================
 LiquidCrystal_I2C lcdMoiTruong(0x26, 20, 4);
@@ -141,6 +174,7 @@ enum CheDoCua {
 CheDoCua cheDoCua = CHE_DO_NGUOI_DUNG;
 String adminNhap = "";
 String pinMoiTam = "";
+bool dangDoiPINAdmin = false;   // true: menu 5 (doi PIN admin), false: menu 3 (doi PIN cua)
 int idVanTayDangXuLy = 0;
 
 // ================= BIEN MOI TRUONG =================
@@ -165,19 +199,25 @@ bool denPhongKhach = false;
 bool denHanhLang = false;
 bool denHanhLangTuPIR = false;
 bool denPhongNgu = false;
-bool touchPKCu = LOW;
-bool touchPNCu = LOW;
+unsigned long batDauChamPK = 0;
+unsigned long batDauChamPN = 0;
+bool boQuaChamPK = false;  // true: lan HIGH hien tai khong hop le (tu luc khoi dong)
+bool boQuaChamPN = false;
 bool pirCu = LOW;
 
 // ================= TIMER =================
 unsigned long thoiDiemKhoiDong = 0;
+unsigned long thoiDiemXongKhoiDong = 0;  // gan o cuoi setup()
 unsigned long lanDocCamBienCuoi = 0;
 unsigned long lanCapNhatLCDCuoi = 0;
-unsigned long lanGuiBlynkCuoi = 0;
+unsigned long lanGuiMoiTruongCuoi = 0;
+unsigned long lanThuMQTTCuoi = 0;
+unsigned long lanThuWiFiCuoi = 0;
 unsigned long lanPhatHienPIRCuoi = 0;
 unsigned long lanNhanKeyCuoi = 0;
 unsigned long lanTouchPKCuoi = 0;
 unsigned long lanTouchPNCuoi = 0;
+unsigned long lanTouchCuoiChung = 0;  // dung chung 2 nut: cham nut nay cung khoa nut kia
 
 // ================= LOG =================
 void ghiLog(String module, String noiDung) {
@@ -190,24 +230,152 @@ void ghiLog(String module, String noiDung) {
 }
 
 // ================= RELAY =================
+bool relayActiveLow(int chan) {
+  if (chan == RELAY_FAN) return RELAY_FAN_ACTIVE_LOW;
+  if (chan == RELAY_PK)  return RELAY_PK_ACTIVE_LOW;
+  if (chan == RELAY_HL)  return RELAY_HL_ACTIVE_LOW;
+  if (chan == RELAY_PN)  return RELAY_PN_ACTIVE_LOW;
+  return true;
+}
+
 void datRelayVeMucTat(int chan) {
-  digitalWrite(chan, RELAY_ACTIVE_LOW ? HIGH : LOW);
+  digitalWrite(chan, relayActiveLow(chan) ? HIGH : LOW);
+}
+
+// ---- DEBUG IO (tam thoi, de do cuc relay va PIR). Dat false de tat log. ----
+const bool DEBUG_IO = true;
+const unsigned long CHU_KY_IN_IO = 5000;
+unsigned long lanInIOCuoi = 0;
+
+const char* tenRelay(int chan) {
+  if (chan == RELAY_FAN) return "QUAT";
+  if (chan == RELAY_PK)  return "DEN_PK";
+  if (chan == RELAY_HL)  return "DEN_HL";
+  if (chan == RELAY_PN)  return "DEN_PN";
+  return "?";
 }
 
 void ghiRelay(int chan, bool bat) {
-  if (RELAY_ACTIVE_LOW) digitalWrite(chan, bat ? LOW : HIGH);
+  if (relayActiveLow(chan)) digitalWrite(chan, bat ? LOW : HIGH);
   else digitalWrite(chan, bat ? HIGH : LOW);
+
+  if (DEBUG_IO) {
+    // Doc lai muc thuc te tren chan sau khi ghi
+    ghiLog("RELAY", String(tenRelay(chan)) + " GPIO" + String(chan) +
+                    " lenh=" + (bat ? "BAT" : "TAT") +
+                    " muc=" + (digitalRead(chan) ? "HIGH" : "LOW") +
+                    " (module kich " + (relayActiveLow(chan) ? "LOW" : "HIGH") + ")");
+  }
 }
 
-// ================= BLYNK EVENT =================
+// In mot dong tong hop: trang thai code nghi + muc chan thuc te, moi 5 s.
+// Doi chieu voi relay/den/quat ngoai doi de biet module nao bi nguoc cuc.
+void inTrangThaiIO() {
+  if (!DEBUG_IO) return;
+  if (millis() - lanInIOCuoi < CHU_KY_IN_IO) return;
+  lanInIOCuoi = millis();
 
-void guiBaoDong(String noiDung) {
-  if (!Blynk.connected()) {
-    ghiLog("BLYNK", "Chua ket noi, khong gui duoc bao_dong: " + noiDung);
-    return;
+  String s = "";
+  s += "QUAT="   + String(quatHut       ? "BAT" : "TAT") + "(" + (digitalRead(RELAY_FAN) ? "H" : "L") + ") ";
+  s += "DEN_PK=" + String(denPhongKhach ? "BAT" : "TAT") + "(" + (digitalRead(RELAY_PK)  ? "H" : "L") + ") ";
+  s += "DEN_HL=" + String(denHanhLang   ? "BAT" : "TAT") + "(" + (digitalRead(RELAY_HL)  ? "H" : "L") + ") ";
+  s += "DEN_PN=" + String(denPhongNgu   ? "BAT" : "TAT") + "(" + (digitalRead(RELAY_PN)  ? "H" : "L") + ") ";
+  s += "PIR="    + String(digitalRead(PIR_PIN)  ? "H" : "L") + " ";
+  s += "TOUCH_PK=" + String(digitalRead(TOUCH_PK) ? "H" : "L") + " ";
+  s += "TOUCH_PN=" + String(digitalRead(TOUCH_PN) ? "H" : "L");
+  ghiLog("IO", s);
+}
+
+// Log khi chan vao doi muc va giu muc moi >= 50 ms (loc nhieu 50 Hz cho gon log).
+struct TheoDoiChan {
+  int chan;
+  const char* ten;
+  int mucOnDinh;      // -1: chua doc
+  int mucUngVien;
+  unsigned long tuLuc;
+};
+const unsigned long THOI_GIAN_ON_DINH_LOG = 50;
+TheoDoiChan theoDoiVao[] = {
+  {PIR_PIN,  "PIR_RAW",      -1, -1, 0},
+  {TOUCH_PK, "TOUCH_PK_RAW", -1, -1, 0},
+  {TOUCH_PN, "TOUCH_PN_RAW", -1, -1, 0},
+};
+
+void theoDoiPIRDebug() {
+  if (!DEBUG_IO) return;
+  unsigned long bayGio = millis();
+  for (auto &t : theoDoiVao) {
+    int muc = digitalRead(t.chan);
+    if (t.mucOnDinh == -1) {
+      t.mucOnDinh = muc;
+      t.mucUngVien = muc;
+      continue;
+    }
+    if (muc != t.mucUngVien) {
+      t.mucUngVien = muc;
+      t.tuLuc = bayGio;
+    } else if (muc != t.mucOnDinh && bayGio - t.tuLuc >= THOI_GIAN_ON_DINH_LOG) {
+      t.mucOnDinh = muc;
+      ghiLog(t.ten, String("muc=") + (muc ? "HIGH" : "LOW"));
+    }
   }
-  Blynk.logEvent("bao_dong", noiDung);
-  ghiLog("BLYNK", "Event bao_dong: " + noiDung);
+}
+
+// ---- TU KIEM TRA RELAY luc khoi dong (tam thoi) ----
+// Lan luot dat tung relay o muc LOW roi HIGH, moi muc 3 s, in log.
+// Nhin thiet bi that: muc nao lam thiet bi BAT thi module kich muc do.
+// Ghi lai ket qua, sua cac hang RELAY_*_ACTIVE_LOW, roi dat false de tat.
+const bool TU_KIEM_TRA_RELAY = false;  // da do xong cuc relay 12/12
+
+void tuKiemTraRelay() {
+  if (!TU_KIEM_TRA_RELAY) return;
+  const int cacRelay[] = {RELAY_FAN, RELAY_PK, RELAY_HL, RELAY_PN};
+  ghiLog("TEST", "=== Tu kiem tra relay: nhin tung thiet bi ===");
+  for (int chan : cacRelay) {
+    digitalWrite(chan, LOW);
+    ghiLog("TEST", String(tenRelay(chan)) + " GPIO" + String(chan) + " = LOW  -> thiet bi BAT hay TAT?");
+    delay(3000);
+    digitalWrite(chan, HIGH);
+    ghiLog("TEST", String(tenRelay(chan)) + " GPIO" + String(chan) + " = HIGH -> thiet bi BAT hay TAT?");
+    delay(3000);
+    datRelayVeMucTat(chan);
+  }
+  ghiLog("TEST", "=== Xong tu kiem tra, tat ca ve TAT theo cau hinh ===");
+}
+
+// ================= MQTT =================
+const char* TOPIC_STATUS        = "home/esp32/status";
+const char* TOPIC_DEN_PK_SET    = "home/den/phongkhach/set";
+const char* TOPIC_DEN_PK_STATE  = "home/den/phongkhach/state";
+const char* TOPIC_DEN_PN_SET    = "home/den/phongngu/set";
+const char* TOPIC_DEN_PN_STATE  = "home/den/phongngu/state";
+const char* TOPIC_DEN_HL_SET    = "home/den/hanhlang/set";
+const char* TOPIC_DEN_HL_STATE  = "home/den/hanhlang/state";
+const char* TOPIC_QUAT_SET      = "home/quat/set";
+const char* TOPIC_QUAT_STATE    = "home/quat/state";
+const char* TOPIC_MOI_TRUONG    = "home/moitruong";
+const char* TOPIC_CUA_SET       = "home/cua/set";
+const char* TOPIC_CUA_STATE     = "home/cua/state";
+const char* TOPIC_CUA_KETQUA    = "home/cua/ketqua";
+const char* TOPIC_PIN_SET       = "home/cua/pin/set";
+const char* TOPIC_PIN_KETQUA    = "home/cua/pin/ketqua";
+const char* TOPIC_PIN_SUKIEN    = "home/cua/pin/sukien";
+const long  HAN_LENH_TU_XA      = 10;          // giay: lech qua thi bo lenh
+const long  MUI_GIO_GIAY        = 7 * 3600;    // UTC+7
+const char* MQTT_CLIENT_ID      = "smarthome-esp32";
+
+WiFiClient wifiClient;
+PubSubClient mqtt(wifiClient);
+
+// Dang trang thai len topic .../state (retained). Bo qua neu chua noi broker.
+void publishTrangThai(const char* topic, bool bat) {
+  if (!mqtt.connected()) return;
+  mqtt.publish(topic, bat ? "ON" : "OFF", true);
+}
+
+// Canh bao: S6b chi ghi log. Dinh dang JSON qua MQTT lam o S6d.
+void guiBaoDong(String noiDung) {
+  ghiLog("CANH_BAO", noiDung);
 }
 
 // ================= BUZZER =================
@@ -240,13 +408,40 @@ void bipNgan(int soLan, int thoiGianMs) {
 void khoiTaoBoNhoPIN() {
   boNho.begin("smart_home", false);
   matKhauMoCua = boNho.getString("pin_user", PIN_MAC_DINH);
-  ghiLog("BO_NHO", "PIN mo cua da nap: " + matKhauMoCua);
+  matKhauAdmin = boNho.getString("pin_admin", PIN_ADMIN_MAC_DINH);
+  ghiLog("BO_NHO", "Da nap PIN mo cua va PIN admin");
 }
 
 void luuPINMoCua(String pinMoi) {
   matKhauMoCua = pinMoi;
   boNho.putString("pin_user", matKhauMoCua);
-  ghiLog("BO_NHO", "Da luu PIN moi");
+  ghiLog("BO_NHO", "Da luu PIN cua moi");
+}
+
+void luuPINAdmin(String pinMoi) {
+  matKhauAdmin = pinMoi;
+  boNho.putString("pin_admin", matKhauAdmin);
+  ghiLog("BO_NHO", "Da luu PIN admin moi");
+}
+
+// Kiem tra PIN moi. Tra "" neu hop le, nguoc lai ma loi.
+// PIN cua 3-8 so, PIN admin 4-8 so, 2 PIN khong duoc trung nhau.
+String kiemTraPINMoi(bool laAdmin, const String& pin) {
+  unsigned int toiThieu = laAdmin ? 4 : 3;
+  if (pin.length() < toiThieu || pin.length() > 8) return "PIN_MOI_KHONG_HOP_LE";
+  for (unsigned int i = 0; i < pin.length(); i++) {
+    if (!isDigit(pin[i])) return "PIN_MOI_KHONG_HOP_LE";
+  }
+  if (laAdmin && pin == matKhauMoCua) return "TRUNG_PIN_KHAC";
+  if (!laAdmin && pin == matKhauAdmin) return "TRUNG_PIN_KHAC";
+  return "";
+}
+
+// Bao app biet PIN vua doi (KHONG kem PIN). loai: CUA/ADMIN, nguon: KEYPAD/MQTT
+void guiSuKienDoiPIN(const char* loai, const char* nguon) {
+  if (!mqtt.connected()) return;
+  String s = String("{\"loai\":\"") + loai + "\",\"nguon\":\"" + nguon + "\"}";
+  mqtt.publish(TOPIC_PIN_SUKIEN, s.c_str(), false);
 }
 
 // ================= LCD CUA =================
@@ -299,7 +494,7 @@ void hienThiAdminMenu() {
   lcdCua.clear();
   lcdCua.setCursor(0, 0); lcdCua.print("1 THEM VT 2 XOA");
   lcdCua.setCursor(0, 1); lcdCua.print("3 DOI PIN 4 DEM");
-  lcdCua.setCursor(0, 2); lcdCua.print("PIN=MK mo cua");
+  lcdCua.setCursor(0, 2); lcdCua.print("5 DOI PIN ADMIN");
   lcdCua.setCursor(0, 3); lcdCua.print("D:<- THOAT");
 }
 
@@ -315,13 +510,13 @@ void hienThiNhapID(String tieuDe) {
 
 void hienThiNhapPINMoi() {
   lcdCua.clear();
-  lcdCua.setCursor(0, 0); lcdCua.print("DOI PIN:NHAP MOI");
+  lcdCua.setCursor(0, 0); lcdCua.print(dangDoiPINAdmin ? "DOI PIN ADMIN:MOI" : "DOI PIN:NHAP MOI");
   lcdCua.setCursor(0, 1); lcdCua.print("PIN:             ");
   lcdCua.setCursor(4, 1);
   inSaoMatKhau(adminNhap);
   lcdCua.setCursor(13, 1);
   lcdCua.print("#OK");
-  lcdCua.setCursor(0, 2); lcdCua.print("Toi thieu 3 so");
+  lcdCua.setCursor(0, 2); lcdCua.print(dangDoiPINAdmin ? "Toi thieu 4 so" : "Toi thieu 3 so");
   lcdCua.setCursor(0, 3); lcdCua.print("*:Huy D:Thoat");
 }
 
@@ -351,9 +546,22 @@ void hienThiKetNoi(String dong1, String dong2 = "", String dong3 = "", String do
 }
 
 // ================= CUA =================
-void moCua(String lyDo) {
-  dangKhoaTam = false;
-  soLanSai = 0;
+// Story 1: da co gio NTP hop le chua (sau nam 2023)
+bool daCoGioNTP() {
+  return time(nullptr) > 1700000000;
+}
+
+void guiTrangThaiCua() {
+  if (!mqtt.connected()) return;
+  mqtt.publish(TOPIC_CUA_STATE, cuaDangMo ? "MO" : "DONG", true);
+}
+
+// tuXa = true: lenh MQTT, khong xoa dem sai / khoa tam (sua C3)
+void moCua(String lyDo, bool tuXa = false) {
+  if (!tuXa) {
+    dangKhoaTam = false;
+    soLanSai = 0;
+  }
   maDangNhap = "";
 
   thongBaoLCD("CUA:MO THANHCONG", "DONG SAU 5 GIAY", lyDo);
@@ -362,11 +570,9 @@ void moCua(String lyDo) {
   servoCua.write(GOC_MO_CUA);
   cuaDangMo = true;
   thoiDiemMoCua = millis();
+  guiTrangThaiCua();
   bipNgan(1, 120);
 
-  if (Blynk.connected()) {
-    Blynk.virtualWrite(V8, 1);
-  }
 }
 
 void dongCuaTheoTimer() {
@@ -375,9 +581,8 @@ void dongCuaTheoTimer() {
 
   servoCua.write(GOC_DONG_CUA);
   cuaDangMo = false;
+  guiTrangThaiCua();
   ghiLog("CUA", "Tu dong dong cua");
-
-  if (Blynk.connected()) Blynk.virtualWrite(V8, 0);
 
   thongBaoLCD("CUA:DONG ANTOAN", "PIN/VT DE MO CUA");
   delay(300);
@@ -408,9 +613,7 @@ void xuLySaiXacThuc(String nguonSai) {
     hienThiKhoaTam();
     capNhatCoiBaoDong();
 
-    if (Blynk.connected()) {
-      guiBaoDong("Canh bao dot nhap: Sai PIN/Van tay qua 3 lan");
-    }
+    guiBaoDong("Canh bao dot nhap: Sai PIN/Van tay qua 3 lan");
   } else {
     delay(500);
     hienThiManHinhCho();
@@ -443,7 +646,7 @@ bool choLayAnhVanTay(String dongHuongDan, unsigned long timeoutMs) {
   unsigned long batDau = millis();
   while (millis() - batDau < timeoutMs) {
     if (camBienVanTay.getImage() == FINGERPRINT_OK) return true;
-    if (WiFi.status() == WL_CONNECTED) Blynk.run();
+    mqtt.loop();
     delay(30);
   }
   return false;
@@ -454,7 +657,7 @@ bool choNhaTayRa(unsigned long timeoutMs) {
   unsigned long batDau = millis();
   while (millis() - batDau < timeoutMs) {
     if (camBienVanTay.getImage() == FINGERPRINT_NOFINGER) return true;
-    if (WiFi.status() == WL_CONNECTED) Blynk.run();
+    mqtt.loop();
     delay(30);
   }
   return false;
@@ -607,7 +810,7 @@ void xuLyPhimNhapMaster(char key) {
     hienThiNhapMaster();
   }
   else if (key == '#') {
-    if (adminNhap == MASTER_PIN) {
+    if (adminNhap == matKhauAdmin) {
       cheDoCua = CHE_DO_ADMIN_MENU;
       adminNhap = "";
       hienThiAdminMenu();
@@ -638,7 +841,8 @@ void xuLyPhimAdminMenu(char key) {
     adminNhap = "";
     hienThiNhapID("XOA VAN TAY");
   }
-  else if (key == '3') {
+  else if (key == '3' || key == '5') {
+    dangDoiPINAdmin = (key == '5');
     cheDoCua = CHE_DO_ADMIN_DOI_PIN_MOI;
     adminNhap = "";
     pinMoiTam = "";
@@ -691,8 +895,10 @@ void xuLyPhimDoiPINMoi(char key) {
     hienThiNhapPINMoi();
   }
   else if (key == '#') {
-    if (adminNhap.length() < 3) {
-      thongBaoLCD("PIN QUA NGAN", "Toi thieu 3 so");
+    String loi = kiemTraPINMoi(dangDoiPINAdmin, adminNhap);
+    if (loi.length() > 0) {
+      if (loi == "TRUNG_PIN_KHAC") thongBaoLCD("PIN BI TRUNG", "PIN cua != PIN admin");
+      else thongBaoLCD("PIN KHONG HOP LE", dangDoiPINAdmin ? "4-8 chu so" : "3-8 chu so");
       delay(900);
       adminNhap = "";
       hienThiNhapPINMoi();
@@ -720,7 +926,13 @@ void xuLyPhimXacNhanPIN(char key) {
   }
   else if (key == '#') {
     if (adminNhap == pinMoiTam) {
-      luuPINMoCua(pinMoiTam);
+      if (dangDoiPINAdmin) {
+        luuPINAdmin(pinMoiTam);
+        guiSuKienDoiPIN("ADMIN", "KEYPAD");
+      } else {
+        luuPINMoCua(pinMoiTam);
+        guiSuKienDoiPIN("CUA", "KEYPAD");
+      }
       thongBaoLCD("DOI PIN THANH CONG", "PIN moi da luu");
       delay(1200);
       cheDoCua = CHE_DO_ADMIN_MENU;
@@ -740,7 +952,7 @@ void xuLyPhimXacNhanPIN(char key) {
 
 void xuLyKeypad() {
   if (dangKhoaTam) return;
-  if (millis() - thoiDiemKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
+  if (millis() - thoiDiemXongKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
 
   char key = banPhim.getKey();
   if (!key) return;
@@ -780,7 +992,7 @@ void xuLyKeypad() {
 void xuLyVanTay() {
   if (!coCamBienVanTay || dangKhoaTam || cuaDangMo) return;
   if (cheDoCua != CHE_DO_NGUOI_DUNG) return;
-  if (millis() - thoiDiemKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
+  if (millis() - thoiDiemXongKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
 
   uint8_t p = camBienVanTay.getImage();
   if (p != FINGERPRINT_OK) return;
@@ -812,7 +1024,7 @@ void datQuatHut(bool bat, bool lenhTuApp = false) {
   ghiRelay(RELAY_FAN, quatHut);
   ghiLog("QUAT", quatHut ? "Bat quat hut" : "Tat quat hut");
 
-  if (Blynk.connected()) Blynk.virtualWrite(V7, quatHut);
+  publishTrangThai(TOPIC_QUAT_STATE, quatHut);
 }
 
 // ================= GAS =================
@@ -836,11 +1048,10 @@ void xuLyTrangThaiGas() {
         soLanGasVuotNguong++;
         if (soLanGasVuotNguong >= SO_LAN_DOC_GAS_CANH_BAO) {
           trangThaiGas = GAS_CANH_BAO;
+          thoiDiemBatCanhBaoGas = millis();
           ghiLog("GAS", "AN TOAN -> CANH BAO");
           datQuatHut(true, false);
-          if (Blynk.connected()) {
-            guiBaoDong("Canh bao khi gas vuot nguong");
-          }
+          guiBaoDong("Canh bao khi gas vuot nguong");
         }
       } else {
         soLanGasVuotNguong = 0;
@@ -850,7 +1061,8 @@ void xuLyTrangThaiGas() {
 
     case GAS_CANH_BAO:
       datQuatHut(true, false);
-      if (giaTriGas <= NGUONG_GAS_TAT_CANH_BAO) {
+      if (giaTriGas <= NGUONG_GAS_TAT_CANH_BAO &&
+          millis() - thoiDiemBatCanhBaoGas >= THOI_GIAN_COI_GAS_TOI_THIEU) {
         soLanGasVuotNguong = 0;
         trangThaiGas = GAS_THONG_GIO;
         thoiDiemGasAnToan = millis();
@@ -863,6 +1075,7 @@ void xuLyTrangThaiGas() {
       if (giaTriGas >= NGUONG_GAS_BAT_CANH_BAO) {
         soLanGasVuotNguong = SO_LAN_DOC_GAS_CANH_BAO;
         trangThaiGas = GAS_CANH_BAO;
+        thoiDiemBatCanhBaoGas = millis();
         ghiLog("GAS", "THONG GIO -> CANH BAO");
       }
       else if (millis() - thoiDiemGasAnToan >= THOI_GIAN_QUAT_HUT_THEM) {
@@ -933,7 +1146,7 @@ void datDenPhongKhach(bool bat) {
   denPhongKhach = bat;
   ghiRelay(RELAY_PK, denPhongKhach);
   ghiLog("DEN", denPhongKhach ? "Den phong khach BAT" : "Den phong khach TAT");
-  if (Blynk.connected()) Blynk.virtualWrite(V4, denPhongKhach);
+  publishTrangThai(TOPIC_DEN_PK_STATE, denPhongKhach);
 }
 
 void datDenHanhLang(bool bat) {
@@ -941,7 +1154,7 @@ void datDenHanhLang(bool bat) {
   denHanhLang = bat;
   ghiRelay(RELAY_HL, denHanhLang);
   ghiLog("DEN", denHanhLang ? "Den hanh lang BAT" : "Den hanh lang TAT");
-  if (Blynk.connected()) Blynk.virtualWrite(V5, denHanhLang);
+  publishTrangThai(TOPIC_DEN_HL_STATE, denHanhLang);
 }
 
 void datDenPhongNgu(bool bat) {
@@ -949,37 +1162,69 @@ void datDenPhongNgu(bool bat) {
   denPhongNgu = bat;
   ghiRelay(RELAY_PN, denPhongNgu);
   ghiLog("DEN", denPhongNgu ? "Den phong ngu BAT" : "Den phong ngu TAT");
-  if (Blynk.connected()) Blynk.virtualWrite(V6, denPhongNgu);
+  publishTrangThai(TOPIC_DEN_PN_STATE, denPhongNgu);
+}
+
+// Nhan lan cham khi NHA tay: trang thai "dang cham" (DANG_CHAM) giu tu
+// THOI_GIAN_GIU_TOUCH den THOI_GIAN_GIU_TOUCH_TOI_DA roi het. Nhu vay:
+// - xung nhieu ngan (< 60 ms) bi bo qua;
+// - module ket o trang thai cham khong bao gio bat den;
+// - lan cham danh dau boQua (dang cham luc khoi dong) khong duoc tinh.
+// batDau = 0 nghia la chua thay cham.
+bool docNutChamOnDinh(int chan, unsigned long &batDau, bool &boQua, unsigned long &lanCuoi) {
+  unsigned long bayGio = millis();
+  if (DANG_CHAM(chan)) {
+    if (batDau == 0) batDau = bayGio;
+    return false;
+  }
+
+  // Dang khong cham
+  if (batDau == 0) {
+    boQua = false;
+    return false;
+  }
+  unsigned long thoiGianGiu = bayGio - batDau;
+  bool khongTinh = boQua;
+  batDau = 0;
+  boQua = false;
+
+  if (khongTinh) return false;
+  if (thoiGianGiu < THOI_GIAN_GIU_TOUCH) return false;
+  if (thoiGianGiu > THOI_GIAN_GIU_TOUCH_TOI_DA) {
+    ghiLog("TOUCH", "GPIO" + String(chan) + " cham qua lau, bo qua");
+    return false;
+  }
+  if (bayGio - lanCuoi < CHONG_DOI_TOUCH) return false;
+  lanCuoi = bayGio;
+  return true;
 }
 
 void xuLyNutChamDen() {
-  if (millis() - thoiDiemKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
-
-  bool touchPK = digitalRead(TOUCH_PK);
-  bool touchPN = digitalRead(TOUCH_PN);
-
-  if (touchPK == HIGH && touchPKCu == LOW) {
-    if (millis() - lanTouchPKCuoi >= CHONG_DOI_TOUCH) {
-      lanTouchPKCuoi = millis();
-      datDenPhongKhach(!denPhongKhach);
-    }
+  // Trong thoi gian bo qua: lan cham nao xuat hien cung danh dau khong tinh.
+  if (millis() - thoiDiemXongKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) {
+    if (DANG_CHAM(TOUCH_PK)) boQuaChamPK = true;
+    if (DANG_CHAM(TOUCH_PN)) boQuaChamPN = true;
   }
 
-  if (touchPN == HIGH && touchPNCu == LOW) {
-    if (millis() - lanTouchPNCuoi >= CHONG_DOI_TOUCH) {
-      lanTouchPNCuoi = millis();
-      datDenPhongNgu(!denPhongNgu);
-    }
+  if (docNutChamOnDinh(TOUCH_PK, batDauChamPK, boQuaChamPK, lanTouchCuoiChung)) {
+    ghiLog("TOUCH", "Cham phong khach");
+    datDenPhongKhach(!denPhongKhach);
   }
-
-  touchPKCu = touchPK;
-  touchPNCu = touchPN;
+  if (docNutChamOnDinh(TOUCH_PN, batDauChamPN, boQuaChamPN, lanTouchCuoiChung)) {
+    ghiLog("TOUCH", "Cham phong ngu");
+    datDenPhongNgu(!denPhongNgu);
+  }
 }
 
 void xuLyPIRHanhLang() {
-  if (millis() - thoiDiemKhoiDong < BO_QUA_NHAP_LUC_KHOI_DONG) return;
-
   bool pir = digitalRead(PIR_PIN);
+  // PIR on dinh sau 30-60 s: trong luc nay chi cap nhat pirCu, khong bat den.
+  // Nho vay muc HIGH con giu khi het thoi gian bo qua khong bi tinh la "co nguoi moi".
+  if (millis() - thoiDiemXongKhoiDong < BO_QUA_PIR_LUC_KHOI_DONG) {
+    pirCu = pir;
+    return;
+  }
+
   if (pir == HIGH && pirCu == LOW) {
     lanPhatHienPIRCuoi = millis();
     denHanhLangTuPIR = true;
@@ -999,58 +1244,233 @@ void xuLyPIRHanhLang() {
   pirCu = pir;
 }
 
-// ================= BLYNK =================
-BLYNK_WRITE(V0) {
-  if (param.asInt() == 1 && !dangKhoaTam) {
-    moCua("Mo tu Blynk");
-    Blynk.virtualWrite(V0, 0);
+// ================= MQTT: LENH + DONG BO =================
+// Payload hop le: "ON" / "OFF". Khac thi bo qua.
+bool docLenhBatTat(const String& payload, bool& bat) {
+  if (payload == "ON")  { bat = true;  return true; }
+  if (payload == "OFF") { bat = false; return true; }
+  return false;
+}
+
+// Lay gia tri "key" trong JSON phang don gian, vd {"by":"Truong","ts":123}. Khong co tra "".
+String layGiaTriJSON(const String& json, const char* key) {
+  String tim = String("\"") + key + "\"";
+  int i = json.indexOf(tim);
+  if (i < 0) return "";
+  i = json.indexOf(':', i + tim.length());
+  if (i < 0) return "";
+  i++;
+  while (i < (int)json.length() && json[i] == ' ') i++;
+  if (i >= (int)json.length()) return "";
+  if (json[i] == '"') {
+    int j = json.indexOf('"', i + 1);
+    return j < 0 ? "" : json.substring(i + 1, j);
+  }
+  int j = i;
+  while (j < (int)json.length() && json[j] != ',' && json[j] != '}' && json[j] != ' ') j++;
+  return json.substring(i, j);
+}
+
+// Kiem tra ts: tra "" neu hop le, nguoc lai ma loi
+String kiemTraThoiDiemLenh(const String& tsChuoi) {
+  if (!daCoGioNTP()) return "CHUA_CO_GIO";
+  if (tsChuoi.length() == 0) return "THIEU_TS";
+  long long ts = atoll(tsChuoi.c_str());
+  long long lech = (long long)time(nullptr) - ts;
+  if (lech < 0) lech = -lech;
+  if (lech > HAN_LENH_TU_XA) return "TRE";
+  return "";
+}
+
+void guiKetQua(const char* topic, const String& by, const String& kq) {
+  if (!mqtt.connected()) return;
+  String s = "{\"by\":\"" + by.substring(0, 24) + "\",\"kq\":\"" + kq + "\"}";
+  mqtt.publish(topic, s.c_str(), false);
+}
+
+// Story 2 + 3: lenh mo cua tu xa
+void xuLyLenhCuaTuXa(const String& json) {
+  String by = layGiaTriJSON(json, "by");
+  if (by.length() == 0) by = "?";
+  String cmd = layGiaTriJSON(json, "cmd");
+  String kq;
+
+  if (cmd != "OPEN") kq = "LENH_SAI";
+  else {
+    kq = kiemTraThoiDiemLenh(layGiaTriJSON(json, "ts"));
+    if (kq.length() == 0 && dangKhoaTam) kq = "KHOA_TAM";
+    if (kq.length() == 0 && cuaDangMo) kq = "DANG_MO";
+  }
+
+  if (kq.length() == 0) {
+    kq = "OK";
+    moCua("Tu xa: " + by, true);
+  }
+  ghiLog("CUA", "Lenh tu xa by=" + by + " kq=" + kq);
+  guiKetQua(TOPIC_CUA_KETQUA, by, kq);
+}
+
+// Story 4: doi PIN cua hoac PIN admin qua MQTT.
+// {"loai":"CUA"|"ADMIN","old":"...","new":"...","by":"...","ts":...}
+// PIN cua: old = PIN cua cu hoac PIN admin. PIN admin: old = chi PIN admin cu.
+// Sai old tinh vao so lan sai (3 lan -> khoa tam). KHONG in/gui lai PIN.
+void xuLyDoiPINTuXa(const String& json) {
+  String by = layGiaTriJSON(json, "by");
+  if (by.length() == 0) by = "?";
+  String loai = layGiaTriJSON(json, "loai");
+  loai.toUpperCase();
+  if (loai.length() == 0) loai = "CUA";
+  bool laAdmin = (loai == "ADMIN");
+  String pinCu = layGiaTriJSON(json, "old");
+  String pinMoi = layGiaTriJSON(json, "new");
+  bool saiPINCu = false;
+
+  String kq;
+  if (loai != "CUA" && !laAdmin) kq = "LOAI_SAI";
+  if (kq.length() == 0) kq = kiemTraThoiDiemLenh(layGiaTriJSON(json, "ts"));
+  if (kq.length() == 0 && dangKhoaTam) kq = "KHOA_TAM";
+  if (kq.length() == 0) {
+    bool dungPINCu = laAdmin ? (pinCu == matKhauAdmin)
+                             : (pinCu == matKhauMoCua || pinCu == matKhauAdmin);
+    if (!dungPINCu) { kq = "SAI_PIN_CU"; saiPINCu = true; }
+  }
+  if (kq.length() == 0) kq = kiemTraPINMoi(laAdmin, pinMoi);
+
+  if (kq.length() == 0) {
+    if (laAdmin) luuPINAdmin(pinMoi);
+    else luuPINMoCua(pinMoi);
+    kq = "OK";
+  }
+  ghiLog("CUA", "Doi PIN " + loai + " tu xa by=" + by + " kq=" + kq);
+  if (mqtt.connected()) {
+    String s = "{\"by\":\"" + by.substring(0, 24) + "\",\"loai\":\"" + loai + "\",\"kq\":\"" + kq + "\"}";
+    mqtt.publish(TOPIC_PIN_KETQUA, s.c_str(), false);
+  }
+  if (saiPINCu) xuLySaiXacThuc("Sai PIN tu xa");
+}
+
+void mqttCallback(char* topic, byte* payload, unsigned int length) {
+  String t = String(topic);
+
+  if (t == TOPIC_CUA_SET || t == TOPIC_PIN_SET) {
+    String json;
+    for (unsigned int i = 0; i < length && i < 200; i++) json += (char)payload[i];
+    if (t == TOPIC_CUA_SET) xuLyLenhCuaTuXa(json);
+    else xuLyDoiPINTuXa(json);   // khong log payload vi co PIN
+    return;
+  }
+
+  String p;
+  for (unsigned int i = 0; i < length && i < 16; i++) p += (char)payload[i];
+  p.trim();
+  p.toUpperCase();
+
+  bool bat;
+  if (!docLenhBatTat(p, bat)) {
+    ghiLog("MQTT", "Payload khong hop le tren " + t);
+    return;
+  }
+  ghiLog("MQTT", "Lenh " + t + " = " + p);
+
+  if (t == TOPIC_DEN_PK_SET) {
+    datDenPhongKhach(bat);
+  } else if (t == TOPIC_DEN_PN_SET) {
+    datDenPhongNgu(bat);
+  } else if (t == TOPIC_DEN_HL_SET) {
+    denHanhLangTuPIR = false;
+    datDenHanhLang(bat);
+  } else if (t == TOPIC_QUAT_SET) {
+    if (trangThaiGas == GAS_CANH_BAO || trangThaiGas == GAS_THONG_GIO) {
+      quatAppMuonBat = bat;
+      publishTrangThai(TOPIC_QUAT_STATE, quatHut);
+      ghiLog("MQTT", "Luu lenh quat, uu tien gas dang bat");
+    } else {
+      datQuatHut(bat, true);
+    }
   }
 }
 
-BLYNK_WRITE(V4) {
-  datDenPhongKhach(param.asInt());
+void dongBoTrangThaiBanDau() {
+  publishTrangThai(TOPIC_DEN_PK_STATE, denPhongKhach);
+  publishTrangThai(TOPIC_DEN_PN_STATE, denPhongNgu);
+  publishTrangThai(TOPIC_DEN_HL_STATE, denHanhLang);
+  publishTrangThai(TOPIC_QUAT_STATE, quatHut);
 }
 
-BLYNK_WRITE(V5) {
-  denHanhLangTuPIR = false;
-  datDenHanhLang(param.asInt());
-}
+// Thu noi broker mot lan (chan toi da ~2 s). Tra ve true neu da noi.
+bool ketNoiMQTT() {
+  if (MQTT_BROKER_IP[0] == '\0') return false;
+  if (WiFi.status() != WL_CONNECTED) return false;
+  if (mqtt.connected()) return true;
 
-BLYNK_WRITE(V6) {
-  datDenPhongNgu(param.asInt());
-}
-
-BLYNK_WRITE(V7) {
-  bool giaTri = param.asInt();
-  if (trangThaiGas == GAS_CANH_BAO || trangThaiGas == GAS_THONG_GIO) {
-    quatAppMuonBat = giaTri;
-    Blynk.virtualWrite(V7, 1);
-    ghiLog("BLYNK", "Luu lenh quat, uu tien gas dang bat");
+  ghiLog("MQTT", "Noi broker " + String(MQTT_BROKER_IP));
+  // Last Will: broker tu dat offline neu ESP32 mat ket noi dot ngot
+  if (!mqtt.connect(MQTT_CLIENT_ID, TOPIC_STATUS, 0, true, "offline")) {
+    ghiLog("MQTT", "Chua noi duoc, rc=" + String(mqtt.state()));
+    return false;
+  }
+  mqtt.publish(TOPIC_STATUS, "online", true);
+  mqtt.subscribe(TOPIC_DEN_PK_SET);
+  mqtt.subscribe(TOPIC_DEN_PN_SET);
+  mqtt.subscribe(TOPIC_DEN_HL_SET);
+  mqtt.subscribe(TOPIC_QUAT_SET);
+  mqtt.subscribe(TOPIC_CUA_SET);
+  mqtt.subscribe(TOPIC_PIN_SET);
+  dongBoTrangThaiBanDau();
+  guiTrangThaiCua();
+  ghiLog("MQTT", "Da ket noi, da subscribe 6 topic set");
+  if (daCoGioNTP()) {
+    time_t now = time(nullptr);
+    struct tm tg;
+    localtime_r(&now, &tg);
+    char buf[24];
+    strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &tg);
+    ghiLog("NTP", String("Gio hien tai ") + buf);
   } else {
-    datQuatHut(giaTri, true);
+    ghiLog("NTP", "Chua co gio, lenh cua tu xa se bi tu choi");
+  }
+  return true;
+}
+
+// Goi trong loop(): giu ket noi va tu noi lai, khong chan cua/gas lau.
+void duyTriMang() {
+  if (WiFi.status() != WL_CONNECTED) {
+    if (ssid[0] != '\0' && millis() - lanThuWiFiCuoi >= CHU_KY_THU_LAI_WIFI) {
+      lanThuWiFiCuoi = millis();
+      ghiLog("WIFI", "Mat Wi-Fi, thu noi lai");
+      WiFi.reconnect();
+    }
+    return;
+  }
+  if (MQTT_BROKER_IP[0] == '\0') return;
+  if (mqtt.connected()) {
+    mqtt.loop();
+    return;
+  }
+  if (millis() - lanThuMQTTCuoi >= CHU_KY_THU_LAI_MQTT) {
+    lanThuMQTTCuoi = millis();
+    ketNoiMQTT();
   }
 }
 
-void dongBoBlynkDinhKy() {
-  if (!Blynk.connected()) return;
-  if (millis() - lanGuiBlynkCuoi < CHU_KY_GUI_BLYNK) return;
-  lanGuiBlynkCuoi = millis();
-
-  Blynk.virtualWrite(V1, nhietDo);
-  Blynk.virtualWrite(V2, doAm);
-  Blynk.virtualWrite(V3, giaTriGas);
-  ghiLog("BLYNK", "Gui cam bien V1,V2,V3 len Dashboard");
+const char* tenTrangThaiGas() {
+  if (trangThaiGas == GAS_CANH_BAO) return "CANH_BAO";
+  if (trangThaiGas == GAS_THONG_GIO) return "THONG_GIO";
+  return "AN_TOAN";
 }
 
-void dongBoTrangThaiBanDauLenBlynk() {
-  if (!Blynk.connected()) return;
+void dongBoMoiTruongMQTT() {
+  if (!mqtt.connected()) return;
+  if (millis() - lanGuiMoiTruongCuoi < CHU_KY_GUI_MOI_TRUONG) return;
+  lanGuiMoiTruongCuoi = millis();
 
-  Blynk.virtualWrite(V4, denPhongKhach);
-  Blynk.virtualWrite(V5, denHanhLang);
-  Blynk.virtualWrite(V6, denPhongNgu);
-  Blynk.virtualWrite(V7, quatHut);
-  Blynk.virtualWrite(V8, cuaDangMo ? 1 : 0);
-  ghiLog("BLYNK", "Dong bo trang thai ban dau");
+  char buf[128];
+  snprintf(buf, sizeof(buf),
+           "{\"t\":%.1f,\"h\":%.1f,\"gas\":%d,\"gas_state\":\"%s\"}",
+           isnan(nhietDo) ? 0.0f : (float)nhietDo,
+           isnan(doAm) ? 0.0f : (float)doAm,
+           (int)giaTriGas, tenTrangThaiGas());
+  mqtt.publish(TOPIC_MOI_TRUONG, buf, true);
 }
 
 // ================= KHOI TAO =================
@@ -1128,8 +1548,17 @@ void khoiTaoVanTay() {
   }
 }
 
-void khoiTaoWiFiBlynk() {
+void khoiTaoWiFiMQTT() {
+  mqtt.setServer(MQTT_BROKER_IP, MQTT_PORT);
+  mqtt.setCallback(mqttCallback);
+  mqtt.setBufferSize(256);
+  mqtt.setSocketTimeout(2);
+  wifiClient.setTimeout(2000);
+
   if (ssid[0] == '\0') return;
+
+  // Story 1: NTP tu dong dong bo khi co mang (UTC+7)
+  configTime(MUI_GIO_GIAY, 0, "pool.ntp.org", "time.google.com");
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true);
   delay(200);
@@ -1149,15 +1578,16 @@ void khoiTaoWiFiBlynk() {
     String ip = WiFi.localIP().toString();
     ghiLog("WIFI", "Da ket noi IP: " + ip);
     hienThiKetNoi("WIFI:OK", ip);
-    Blynk.config(BLYNK_AUTH_TOKEN);
-    hienThiKetNoi("BLYNK:DANG NOI", "Cho cloud...");
-    if (Blynk.connect(5000)) {
-      ghiLog("BLYNK", "Da ket noi");
-      hienThiKetNoi("BLYNK:OK", "Da dong bo app");
-      dongBoTrangThaiBanDauLenBlynk();
+    WiFi.setSleep(false);
+    if (MQTT_BROKER_IP[0] == '\0') {
+      ghiLog("MQTT", "Chua cau hinh MQTT_BROKER_IP, bo qua");
     } else {
-      ghiLog("BLYNK", "Chua ket noi, chay offline");
-      hienThiKetNoi("BLYNK:LOI", "Chay offline");
+      hienThiKetNoi("MQTT:DANG NOI", String(MQTT_BROKER_IP));
+      if (ketNoiMQTT()) {
+        hienThiKetNoi("MQTT:OK", "Da noi broker");
+      } else {
+        hienThiKetNoi("MQTT:LOI", "Se thu lai sau");
+      }
     }
   } else {
     ghiLog("WIFI", "Khong ket noi, status=" + String(WiFi.status()) + ", chay offline");
@@ -1171,25 +1601,34 @@ void setup() {
   thoiDiemKhoiDong = millis();
 
   Serial.println();
-  Serial.println("=== SMART HOME V2.5 ADMIN + BLYNK BAO_DONG ===");
+  Serial.println("=== SMART HOME V3.0-S6c MQTT ===");
 
   khoiTaoBoNhoPIN();
   khoiTaoChanIO();
+  tuKiemTraRelay();
   khoiTaoLCD();
   dht.begin();
   khoiTaoServo();
   khoiTaoVanTay();
-  khoiTaoWiFiBlynk();
+  khoiTaoWiFiMQTT();
 
   bipNgan(1, 100);
   delay(500);
 
   lcdMoiTruong.clear();
   hienThiManHinhCho();
+
+  // Moc bo qua dau vao tinh tu day (setup mat ~5 s, rieng AS608 ~3 s).
+  thoiDiemXongKhoiDong = millis();
+  // Nut cham dang HIGH luc khoi dong: phai nha ra roi cham lai moi tinh.
+  boQuaChamPK = DANG_CHAM(TOUCH_PK);
+  boQuaChamPN = DANG_CHAM(TOUCH_PN);
+  pirCu = digitalRead(PIR_PIN);
+  ghiLog("KHOI_TAO", "Xong setup, bat dau bo qua nhap 3 s, PIR 30 s");
 }
 
 void loop() {
-  if (WiFi.status() == WL_CONNECTED) Blynk.run();
+  duyTriMang();
 
   xuLyKhoaTam();
   xuLyKeypad();
@@ -1202,6 +1641,8 @@ void loop() {
   xuLyNutChamDen();
   xuLyPIRHanhLang();
 
-  dongBoBlynkDinhKy();
+  dongBoMoiTruongMQTT();
+  theoDoiPIRDebug();
+  inTrangThaiIO();
   capNhatCoiBaoDong();
 }
