@@ -32,6 +32,7 @@
     </Style>
   </UserControl.Resources>
 
+  <Grid>
   <DockPanel>
     <Grid DockPanel.Dock="Top">
       <StackPanel>
@@ -174,7 +175,10 @@
               <ItemsControl ItemsSource="{Binding DongNhatKy}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:DongNhatKyHien}">
-                    <Border Style="{StaticResource DongBang}">
+                    <Border Style="{StaticResource DongBang}" Cursor="Hand" Background="Transparent">
+                      <Border.InputBindings>
+                        <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.MoChiTietCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                      </Border.InputBindings>
                       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="0.7*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding Ma}" Style="{StaticResource CotOMo}"/>
                         <TextBlock Grid.Column="1" Text="{Binding Gio}" Style="{StaticResource CotOMo}"/>
@@ -240,4 +244,49 @@
       </DockPanel>
     </Border>
   </DockPanel>
+
+  <!-- LS21 Chi tiet lenh: ngan keo ben phai -->
+  <Grid Visibility="{Binding CoChiTiet, Converter={StaticResource BoolToVisibility}}">
+    <Border Style="{StaticResource OverlayDim}">
+      <Border.InputBindings><MouseBinding Gesture="LeftClick" Command="{Binding DongChiTietCommand}"/></Border.InputBindings>
+    </Border>
+    <Border Width="520" HorizontalAlignment="Right" Background="{StaticResource BrushSurface}" Padding="28,24">
+      <Border.Effect><DropShadowEffect Color="Black" Opacity="0.18" BlurRadius="40" ShadowDepth="16" Direction="180"/></Border.Effect>
+      <DockPanel DataContext="{Binding ChiTiet}">
+        <Button DockPanel.Dock="Bottom" Content="Đóng" Style="{StaticResource ButtonSecondary}" Height="44" Width="110"
+                HorizontalAlignment="Right" Margin="0,16,0,0"
+                Command="{Binding DataContext.DongChiTietCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+          <Border DockPanel.Dock="Right" Style="{StaticResource HuyHieu}" Tag="{Binding KetQua}" VerticalAlignment="Center">
+            <TextBlock Text="{Binding KetQua}" Style="{StaticResource HuyHieuChu}"/></Border>
+          <TextBlock Style="{StaticResource TextH2}" VerticalAlignment="Center">
+            <Run Text="{Binding Ma, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Lenh, Mode=OneWay}"/><Run Text=" "/><Run Text="{Binding ThietBi, Mode=OneWay}"/>
+          </TextBlock>
+        </DockPanel>
+        <StackPanel>
+          <StackPanel.Resources>
+            <Style x:Key="HangCT" TargetType="Border">
+              <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
+              <Setter Property="BorderThickness" Value="0,0,0,1"/>
+              <Setter Property="Padding" Value="0,11"/>
+            </Style>
+          </StackPanel.Resources>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Nguồn" Style="{StaticResource TextSub}" Width="140"/><TextBlock Text="{Binding Nguon}" Style="{StaticResource CotO}"/></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Người" Style="{StaticResource TextSub}" Width="140"/><TextBlock Text="{Binding Nguoi}" Style="{StaticResource CotODam}"/></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Thiết bị" Style="{StaticResource TextSub}" Width="140"/><TextBlock Style="{StaticResource CotO}"><Run Text="{Binding ThietBi, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Lenh, Mode=OneWay}"/></TextBlock></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Gửi lúc" Style="{StaticResource TextSub}" Width="140"/><TextBlock Text="{Binding GuiLuc}" Style="{StaticResource CotOMo}"/></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Phản hồi lúc" Style="{StaticResource TextSub}" Width="140"/><TextBlock Text="{Binding NhanLuc}" Style="{StaticResource CotOMo}"/></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Thời gian xử lý" Style="{StaticResource TextSub}" Width="140"/><TextBlock Style="{StaticResource CotOMo}"><Run Text="{Binding Ms, Mode=OneWay}"/><Run Text=" ms"/></TextBlock></DockPanel></Border>
+          <Border Style="{StaticResource HangCT}"><DockPanel><TextBlock Text="Kết quả" Style="{StaticResource TextSub}" Width="140"/><TextBlock Text="{Binding KetQua}" Style="{StaticResource CotODam}"/></DockPanel></Border>
+          <Border Margin="0,16,0,0" Padding="14,12" CornerRadius="10" Background="{StaticResource BrushWarningBackground}"
+                  Visibility="{Binding Chan, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushWarningText}" Style="{StaticResource CotO}">
+              <Run Text="Lý do: "/><Run Text="{Binding LyDo, Mode=OneWay}"/>
+            </TextBlock>
+          </Border>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+  </Grid>
+  </Grid>
 </UserControl>

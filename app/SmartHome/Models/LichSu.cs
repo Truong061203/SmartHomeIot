@@ -15,4 +15,4 @@ public sealed record DongRaVao(
 
 public sealed record DongNhatKy(
     string MaLenh, DateTime ThoiGian, NguonLenh Nguon, string Nguoi, ThietBi ThietBi,
-    string Lenh, KetQuaLenh KetQua, int? Ms, string? LyDo);
+    string Lenh, KetQuaLenh KetQua, int? Ms, string? LyDo, DateTime? ThoiGianPhanHoi = null);

@@ -75,6 +75,10 @@ public sealed partial class LichSuViewModel : ViewModelBase
     [ObservableProperty] private string _theTuXa = "—";
     [ObservableProperty] private string _badgeCanhBao = "";
     [ObservableProperty] private bool _trong;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CoChiTiet))] private DongNhatKyHien? _chiTiet;
+    public bool CoChiTiet => ChiTiet != null;
+    [RelayCommand] private void MoChiTiet(DongNhatKyHien dong) => ChiTiet = dong;
+    [RelayCommand] private void DongChiTiet() => ChiTiet = null;
     [ObservableProperty] private string _loiTrong = "";
 
     public bool LaRaVao => Tab == 0;

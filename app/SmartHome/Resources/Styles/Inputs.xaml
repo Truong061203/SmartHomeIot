@@ -205,6 +205,12 @@
         </Style.Triggers>
     </Style>
 
+    <Style x:Key="InputPasswordCompact" TargetType="PasswordBox" BasedOn="{StaticResource InputPassword}">
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Padding" Value="12,0"/>
+    </Style>
+
     <!-- Nhu MatKhauAnNho / MatKhauHienNho nhung giu chieu cao cua o Compact trong hop Them thanh vien -->
     <Style x:Key="MatKhauAnCompact" TargetType="PasswordBox" BasedOn="{StaticResource InputPasswordCompact}">
         <Setter Property="Padding" Value="12,0,44,0"/>

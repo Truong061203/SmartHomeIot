@@ -59,7 +59,9 @@ public sealed partial class LichSuViewModel
         foreach (var d in ds)
             DongNhatKy.Add(new DongNhatKyHien(d.MaLenh, NhanLichSu.ThoiGian(d.ThoiGian, motNgay, bayGio),
                 NhanLichSu.Nguon(d.Nguon), d.Nguoi, NhanLichSu.ThietBi(d.ThietBi), NhanLichSu.Lenh(d.Lenh),
-                NhanLichSu.KetQuaLenh(d.KetQua), d.Ms?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—", d.LyDo ?? "—", d.KetQua == KetQuaLenh.Ok));
+                NhanLichSu.KetQuaLenh(d.KetQua), d.Ms?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—", d.LyDo ?? "—", d.KetQua == KetQuaLenh.Ok,
+                d.ThoiGian.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), d.ThoiGianPhanHoi?.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? "—", d.KetQua == KetQuaLenh.Chan));
+        ChiTiet = null;
         ChanTrang = XemTatCa ? $"{DongNhatKy.Count} lệnh · tính cả lệnh bị chặn" : $"{DongNhatKy.Count} lệnh của bạn";
         DungTheThongKe(goc, Loi);
     }
