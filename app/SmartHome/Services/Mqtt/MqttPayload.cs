@@ -10,6 +10,8 @@ public static class MqttPayload
     public const string TopicCuaState = "home/cua/state";
     public const string TopicCuaKetQua = "home/cua/ketqua";
     public const string TopicMoiTruong = "home/moitruong";
+    public const string TopicPinSet = "home/cua/pin/set";
+    public const string TopicPinKetQua = "home/cua/pin/ketqua";
 
     private static readonly Dictionary<ThietBi, string> GocThietBi = new()
     {
@@ -31,7 +33,7 @@ public static class MqttPayload
 
     public static readonly string[] TopicNghe =
     [
-        TopicEsp32, TopicCuaState, TopicCuaKetQua, TopicMoiTruong,
+        TopicEsp32, TopicCuaState, TopicCuaKetQua, TopicMoiTruong, TopicPinKetQua,
         .. GocThietBi.Keys.Select(t => TopicStateThietBi(t)!),
     ];
 
@@ -76,4 +78,8 @@ public static class MqttPayload
             return null;
         }
     }
+
+    // Lenh doi PIN cua chung: {"loai":"CUA","old":..,"new":..,"by":..,"ts":epoch giay}
+    public static string TaoLenhDoiPin(string cu, string moi, string by, long ts) =>
+        JsonSerializer.Serialize(new { loai = "CUA", old = cu, @new = moi, by, ts });
 }

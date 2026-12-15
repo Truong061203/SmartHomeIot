@@ -16,6 +16,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Nen"
                             Background="{TemplateBinding Background}"
+                            Padding="{TemplateBinding Padding}"
                             CornerRadius="{StaticResource RadiusButton}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>

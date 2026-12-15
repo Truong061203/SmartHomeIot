@@ -30,6 +30,9 @@
     <DataTemplate DataType="{x:Type vm:LichSuViewModel}">
       <pages:LichSuPage/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CaiDatViewModel}">
+      <pages:CaiDatPage/>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChuaLamViewModel}">
       <pages:ChuaLamPage/>
     </DataTemplate>

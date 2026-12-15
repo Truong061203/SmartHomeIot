@@ -181,9 +181,12 @@ public partial class App : Application
         services.AddSingleton<ITaiKhoanService, TaiKhoanService>();
         services.AddSingleton<IChongDoanMatKhau, ChongDoanMatKhau>();
         services.AddSingleton<IPhienDangNhap, PhienDangNhap>();
-        services.Configure<CauHinhCamera>(context.Configuration.GetSection("Camera"));
-        services.Configure<CauHinhNhanDien>(context.Configuration.GetSection("NhanDien"));
         services.AddSingleton<ICaiDatService, CaiDatService>();
+        services.AddOptions<CauHinhCamera>().Bind(context.Configuration.GetSection("Camera"));
+        services.AddOptions<CauHinhNhanDien>().Bind(context.Configuration.GetSection("NhanDien"));
+        // Gia tri Admin da luu o man Cai dat ghi de len appsettings.json
+        services.AddOptions<CauHinhNhanDien>().PostConfigure<ICaiDatService, IOptions<CauHinhCamera>>((nd, cd, cam) =>
+            cd.Doc().ThamSo?.ApDung(nd, cam.Value));
         services.AddSingleton<ICameraService, CameraService>();
         services.AddSingleton<DanhSachCameraService>();
         services.AddSingleton<IDanhSachCameraService>(sp => sp.GetRequiredService<DanhSachCameraService>());
@@ -227,7 +230,11 @@ public partial class App : Application
         services.AddTransient<Func<LichSuViewModel>>(sp => () => ActivatorUtilities.CreateInstance<LichSuViewModel>(sp));
         services.AddTransient(sp => new CacTrangShell(
             sp.GetRequiredService<Func<CameraViewModel>>(), sp.GetRequiredService<Func<ThanhVienViewModel>>(),
-            sp.GetRequiredService<Func<ThietBiCuaViewModel>>(), sp.GetRequiredService<Func<LichSuViewModel>>()));
+            sp.GetRequiredService<Func<ThietBiCuaViewModel>>(), sp.GetRequiredService<Func<LichSuViewModel>>(),
+            sp.GetRequiredService<Func<CaiDatViewModel>>()));
+        services.AddTransient<Func<CaiDatViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CaiDatViewModel>(sp));
+        services.AddTransient<ThongTinDuLieu>();
+        services.AddTransient<Func<DoiPinViewModel>>(sp => () => ActivatorUtilities.CreateInstance<DoiPinViewModel>(sp));
         services.AddTransient<Func<ThietBiCuaViewModel>>(sp => () => ActivatorUtilities.CreateInstance<ThietBiCuaViewModel>(sp));
         services.AddTransient<KioskCua>();
         services.AddTransient<Func<KioskViewModel>>(sp => () => ActivatorUtilities.CreateInstance<KioskViewModel>(sp));

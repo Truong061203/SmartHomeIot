@@ -51,6 +51,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
 
     public event EventHandler? TrangThaiDoi;
     public event EventHandler<KetQuaCuaEsp32>? CoKetQuaCua;
+    public event EventHandler<KetQuaCuaEsp32>? CoKetQuaPin;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -200,6 +201,10 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 break;
             case MqttPayload.TopicCuaKetQua:
                 DocKetQuaCua(payload);
+                break;
+            case MqttPayload.TopicPinKetQua:
+                if (MqttPayload.DocKetQuaCua(payload) is { } kqPin) CoKetQuaPin?.Invoke(this, kqPin);
+                else _logger.LogWarning("Bỏ qua {Topic} vì payload sai dạng", MqttPayload.TopicPinKetQua);
                 break;
             case MqttPayload.TopicMoiTruong:
                 if (!e.ApplicationMessage.Retain)

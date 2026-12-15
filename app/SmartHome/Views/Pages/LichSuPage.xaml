@@ -38,7 +38,7 @@
         <TextBlock Text="Lịch sử" Style="{StaticResource TextPageTitle}"/>
         <TextBlock Text="{Binding PhuDe}" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
       </StackPanel>
-      <Button Content="Xuất dữ liệu" Style="{StaticResource ButtonPrimary}" HorizontalAlignment="Right" VerticalAlignment="Top"
+      <Button Content="Xuất dữ liệu" Style="{StaticResource ButtonPrimary}" HorizontalAlignment="Right" VerticalAlignment="Top" Height="44" Padding="22,0"
               Command="{Binding XuatCommand}"
               Visibility="{Binding CoTheThongKe, Converter={StaticResource BoolToVisibility}}"/>
     </Grid>

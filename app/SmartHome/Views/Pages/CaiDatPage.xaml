@@ -1,0 +1,217 @@
+<UserControl x:Class="SmartHome.Views.Pages.CaiDatPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:pages="clr-namespace:SmartHome.Views.Pages"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CaiDatViewModel}"
+             d:DesignWidth="1600" d:DesignHeight="1000">
+  <!-- Thiet ke: ST11/ST12 (tab Nhan dien), ST21 (Cua va lenh), ST22 (doi PIN), ST31 (Du lieu) -->
+  <UserControl.Resources>
+    <Style x:Key="DongCaiDat" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="0,16"/>
+    </Style>
+    <Style x:Key="TenDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style x:Key="MoTaDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="19.5"/>
+      <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
+
+    <DataTemplate x:Key="DongSoTpl" DataType="{x:Type vm:DongSoCaiDat}">
+      <Border Style="{StaticResource DongCaiDat}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Ten}" Style="{StaticResource TenDong}"/>
+            <TextBlock Text="{Binding MoTa}" Style="{StaticResource MoTaDong}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,0"
+                        Visibility="{Binding CoThanhTruot, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding NhanNho}" Style="{StaticResource MoTaDong}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <Slider Style="{StaticResource ThanhTruot}" Minimum="{Binding Nho}" Maximum="{Binding Lon}"
+                      TickFrequency="{Binding Buoc}" Value="{Binding GiaTri, Mode=TwoWay}"/>
+              <TextBlock Text="{Binding NhanLon}" Style="{StaticResource MoTaDong}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Border Style="{StaticResource OGiaTriDoi}">
+              <StackPanel Orientation="Horizontal" Margin="2,0">
+                <Button Content="−" Style="{StaticResource NutBuoc}" Command="{Binding GiamCommand}" AutomationProperties.Name="Giảm"/>
+                <TextBlock Style="{StaticResource SoGiaTri}" MinWidth="56" TextAlignment="Center">
+                  <Run Text="{Binding HienThi, Mode=OneWay}"/><Run Text=" "/><Run Text="{Binding DonVi, Mode=OneWay}" FontWeight="Normal"
+                       Foreground="{StaticResource BrushStatusOff}"/>
+                </TextBlock>
+                <Button Content="+" Style="{StaticResource NutBuoc}" Command="{Binding TangCommand}" AutomationProperties.Name="Tăng"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid>
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+        <TextBlock Text="Cài đặt" Style="{StaticResource TextPageTitle}"/>
+        <TextBlock Text="Chỉ Admin được xem và sửa · thay đổi áp dụng sau khi bấm Lưu" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+      </StackPanel>
+
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="260"/>
+          <ColumnDefinition Width="24"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0">
+          <RadioButton Content="Nhận diện" GroupName="TabCaiDat" Style="{StaticResource TabCaiDat}" IsChecked="{Binding TabNhanDien}"/>
+          <RadioButton Content="Cửa và lệnh" GroupName="TabCaiDat" Style="{StaticResource TabCaiDat}" IsChecked="{Binding TabCua}"/>
+          <RadioButton Content="Dữ liệu" GroupName="TabCaiDat" Style="{StaticResource TabCaiDat}" IsChecked="{Binding TabDuLieu}"/>
+        </StackPanel>
+
+        <Border Grid.Column="2" Style="{StaticResource CardPanel}" Padding="0" VerticalAlignment="Top">
+          <DockPanel>
+            <!-- Chan: trang thai luu + Hoan nguyen / Luu (ST12) -->
+            <Border DockPanel.Dock="Bottom" Background="#FAFBFA" BorderBrush="{StaticResource BrushRowBorder}" BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,12,12" Padding="28,14"
+                    Visibility="{Binding CoFooter, Converter={StaticResource BoolToVisibility}}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <Button Content="Hoàn nguyên" Style="{StaticResource ButtonSecondary}" Height="44" Padding="20,0"
+                          Command="{Binding HoanNguyenCommand}"/>
+                  <Button Content="Lưu" Style="{StaticResource ButtonPrimary}" Height="44" Padding="26,0" Margin="10,0,0,0"
+                          Command="{Binding LuuCommand}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Ellipse Width="10" Height="10" Margin="0,0,10,0">
+                    <Ellipse.Style>
+                      <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="{StaticResource BrushPrimary}"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding CoThayDoi}" Value="True">
+                            <Setter Property="Fill" Value="#D97706"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Ellipse.Style>
+                  </Ellipse>
+                  <TextBlock Text="{Binding TrangThaiLuu}" FontSize="14" FontWeight="SemiBold">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+                        <Setter Property="Foreground" Value="{StaticResource BrushPrimary}"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding CoThayDoi}" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <Grid Margin="28,6,28,8">
+              <!-- ST11/ST12: Nhan dien -->
+              <ItemsControl ItemsSource="{Binding CacDongNhanDien}" ItemTemplate="{StaticResource DongSoTpl}"
+                            Visibility="{Binding TabNhanDien, Converter={StaticResource BoolToVisibility}}"/>
+
+              <!-- ST21: Cua va lenh -->
+              <StackPanel Visibility="{Binding TabCua, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl ItemsSource="{Binding CacDongCua}" ItemTemplate="{StaticResource DongSoTpl}"/>
+                <Border Style="{StaticResource DongCaiDat}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                      <TextBlock Text="PIN mở cửa chung" Style="{StaticResource TenDong}"/>
+                      <TextBlock Style="{StaticResource MoTaDong}"
+                                 Text="PIN chỉ dùng ở bàn phím cạnh cửa. Đổi qua MQTT: phải nhập PIN hiện tại hoặc Master PIN. Master PIN không đổi được từ app. Cần ESP32 đang kết nối."/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Border Style="{StaticResource OGiaTri}" Margin="0,0,12,0">
+                        <TextBlock Text="••••" Style="{StaticResource SoGiaTri}" HorizontalAlignment="Center" Margin="14,0"/>
+                      </Border>
+                      <Button Content="Đổi PIN chung" Style="{StaticResource ButtonSecondary}" Height="44" Padding="20,0"
+                              Command="{Binding MoDoiPinCommand}"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <Border Style="{StaticResource DongCaiDat}" BorderThickness="0">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                      <TextBlock Text="Mở cửa từ app" Style="{StaticResource TenDong}"/>
+                      <TextBlock Style="{StaticResource MoTaDong}"
+                                 Text="Người bấm phải nhập lại mật khẩu tài khoản của chính họ. Không dùng PIN chung."/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{StaticResource BrushRowActive}" CornerRadius="8" Padding="12,6"
+                            VerticalAlignment="Center">
+                      <TextBlock Text="Luôn bật" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource BrushPrimary}"/>
+                    </Border>
+                  </Grid>
+                </Border>
+              </StackPanel>
+
+              <!-- ST31: Du lieu -->
+              <StackPanel Visibility="{Binding TabDuLieu, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource DongCaiDat}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                      <TextBlock Text="Thư mục gốc dữ liệu" Style="{StaticResource TenDong}"/>
+                      <TextBlock Style="{StaticResource MoTaDong}" Text="Chứa ảnh thành viên và CSDL. Đổi thư mục khai báo ở appsettings.json (DuLieu:ThuMucGoc)."/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource OGiaTri}" MinWidth="300" MaxWidth="560">
+                      <TextBlock Text="{Binding DuLieu.DuongDan}" FontSize="14" FontWeight="Medium" Margin="14,0"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource TextBase}"
+                                 ToolTip="{Binding DuLieu.DuongDan}"/>
+                    </Border>
+                  </Grid>
+                </Border>
+                <Border Style="{StaticResource DongCaiDat}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                      <TextBlock Text="Ảnh khuôn mặt" Style="{StaticResource TenDong}"/>
+                      <TextBlock Text="{Binding DuLieu.MoTaAnh}" Style="{StaticResource MoTaDong}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding DuLieu.DungLuongAnh}" Style="{StaticResource SoGiaTri}"/>
+                  </Grid>
+                </Border>
+                <Border Style="{StaticResource DongCaiDat}" BorderThickness="0">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                      <TextBlock Text="Cơ sở dữ liệu" Style="{StaticResource TenDong}"/>
+                      <TextBlock Text="data/smarthome.db · thành viên, embedding, lịch sử, cài đặt" Style="{StaticResource MoTaDong}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding DuLieu.DungLuongCsdl}" Style="{StaticResource SoGiaTri}"/>
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+
+    <!-- ST22: hop Doi PIN chung -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHopPin, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <pages:HopDoiPinView DataContext="{Binding HopPin}"/>
+    </Grid>
+  </Grid>
+</UserControl>

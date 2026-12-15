@@ -10,7 +10,7 @@ namespace SmartHome.ViewModels;
 // Cac ham tao trang trong menu, gom lai de constructor gon
 public sealed record CacTrangShell(
     Func<CameraViewModel> Camera, Func<ThanhVienViewModel> ThanhVien,
-    Func<ThietBiCuaViewModel> ThietBiCua, Func<LichSuViewModel> LichSu);
+    Func<ThietBiCuaViewModel> ThietBiCua, Func<LichSuViewModel> LichSu, Func<CaiDatViewModel> CaiDat);
 
 public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
@@ -91,7 +91,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             ("NHẬN DIỆN", MaTrang.GiongNoi, ChuaLam("Giọng nói")),
             ("DỮ LIỆU", MaTrang.LichSu, new MucMenu("Lịch sử", trang.LichSu)),
             ("HỆ THỐNG", MaTrang.KetNoi, ChuaLam("Kết nối")),
-            ("HỆ THỐNG", MaTrang.CaiDat, ChuaLam("Cài đặt")),
+            ("HỆ THỐNG", MaTrang.CaiDat, new MucMenu("Cài đặt", trang.CaiDat)),
         ];
         string[] thuTuNhom = ["GIÁM SÁT", "NHẬN DIỆN", "DỮ LIỆU", "HỆ THỐNG"];
         var duocThay = tatCa.Where(m => PhanQuyen.ThayMenu(vaiTro, m.Ma)).ToList();

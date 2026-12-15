@@ -4,4 +4,7 @@ namespace SmartHome.Models;
 public sealed class CaiDatNguoiDung
 {
     public List<CameraNguon> Camera { get; set; } = [];
+
+    // null = chua chinh lan nao, dung appsettings.json
+    public ThamSoHeThong? ThamSo { get; set; }
 }

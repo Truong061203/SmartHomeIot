@@ -26,4 +26,7 @@ public interface IMqttService
 
     // Bao khi ESP32 tra ket qua lenh cua (goi tu thread nen)
     event EventHandler<KetQuaCuaEsp32>? CoKetQuaCua;
+
+    // Bao khi ESP32 tra ket qua doi PIN (home/cua/pin/ketqua; goi tu thread nen)
+    event EventHandler<KetQuaCuaEsp32>? CoKetQuaPin;
 }

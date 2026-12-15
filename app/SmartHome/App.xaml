@@ -21,6 +21,7 @@
                 <ResourceDictionary Source="Resources/Styles/Kiosk.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/ThietBi.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/LichSu.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/CaiDat.xaml"/>
                 <ResourceDictionary Source="Resources/Converters.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
