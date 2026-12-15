@@ -1,0 +1,117 @@
+<UserControl x:Class="SmartHome.Views.Pages.HopDangKyAnhView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DangKyAnhViewModel}">
+  <!-- Thiet ke: TV31-TV35 (dang ky anh khuon mat) -->
+  <Border Style="{StaticResource DialogLarge}" Width="640">
+    <StackPanel>
+      <DockPanel Margin="28,22,28,6">
+        <Button DockPanel.Dock="Right" Style="{StaticResource ButtonIcon}" Width="32" Height="32" VerticalAlignment="Top"
+                Command="{Binding HuyCommand}" AutomationProperties.Name="Đóng">
+          <Path Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                StrokeEndLineCap="Round" Data="M0,0 L12,12 M12,0 L0,12"/>
+        </Button>
+        <TextBlock Text="{Binding TieuDe}" Style="{StaticResource DialogTitle}"/>
+      </DockPanel>
+
+      <StackPanel Margin="28,0,28,18">
+        <TextBlock Style="{StaticResource TextSub}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,14"
+                   Text="Ảnh chỉ dùng trên máy này. Cần rõ mặt, chỉ một người. Chụp hoặc chọn 1 ảnh, không bắt buộc."/>
+
+        <TextBlock Text="Camera" Style="{StaticResource LabelO}"/>
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Style="{StaticResource NutChupMatPhu}" Margin="8,0,0,0" Padding="14,0"
+                  Content="Dò lại" Command="{Binding DoLaiCameraCommand}"/>
+          <ComboBox Style="{StaticResource ComboCompact}" ItemsSource="{Binding CacCamera}" SelectedItem="{Binding CameraChon}"
+                    IsEnabled="{Binding CoCamera}"/>
+        </DockPanel>
+
+        <!-- Khung xem truoc -->
+        <Border Style="{StaticResource KhungChupMat}" Margin="0,12,0,0">
+          <Grid>
+            <Image Source="{Binding Hinh}" Stretch="UniformToFill"
+                   Visibility="{Binding HienHinh, Converter={StaticResource BoolToVisibility}}"/>
+            <TextBlock Text="{Binding ChuXemTruoc}" Style="{StaticResource TextBase}" FontSize="14" TextWrapping="Wrap"
+                       Foreground="{StaticResource BrushStatusOff}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextAlignment="Center" Margin="40,0"
+                       Visibility="{Binding CoChuXemTruoc, Converter={StaticResource BoolToVisibility}}"/>
+            <Ellipse Style="{StaticResource OvalMat}"
+                     Visibility="{Binding HienHinh, Converter={StaticResource BoolToVisibility}}"/>
+            <Border Style="{StaticResource PreviewChip}" HorizontalAlignment="Left">
+              <TextBlock Text="{Binding ChipBuoc}"/>
+            </Border>
+            <Border Style="{StaticResource GoiYChupMat}"
+                    Visibility="{Binding HienHinh, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="{Binding GoiY}"/>
+            </Border>
+          </Grid>
+        </Border>
+
+        <Border Style="{StaticResource BangAnhDat}"
+                Visibility="{Binding CoThongBaoDat, Converter={StaticResource BoolToVisibility}}">
+          <TextBlock Text="{Binding ThongBaoDat}"/>
+        </Border>
+        <TextBlock Text="{Binding Loi}" Foreground="{StaticResource BrushDanger}"
+                   FontSize="14" TextWrapping="Wrap" Margin="0,12,0,0">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource TextSub}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Loi}" Value="{x:Null}">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+
+        <Grid Margin="0,14,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Button Content="Chụp" Style="{StaticResource NutChupMat}" Command="{Binding ChupCommand}"/>
+          <Button Grid.Column="2" Content="Chọn ảnh từ máy" Style="{StaticResource NutChupMatPhu}"
+                  Command="{Binding ChonFileCommand}"/>
+        </Grid>
+
+        <!-- o anh da chup -->
+        <ItemsControl ItemsSource="{Binding CacO}" Margin="0,16,0,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:OAnhMat}">
+              <StackPanel Margin="0,0,14,0">
+                <Grid>
+                  <Border Style="{StaticResource AnhMatNho}"/>
+                  <Border Width="84" Height="84" CornerRadius="10"
+                          Visibility="{Binding CoAnh, Converter={StaticResource BoolToVisibility}}">
+                    <Border.Background>
+                      <ImageBrush ImageSource="{Binding Anh}" Stretch="UniformToFill"/>
+                    </Border.Background>
+                  </Border>
+                </Grid>
+                <TextBlock Text="{Binding Nhan}" Style="{StaticResource TextHint}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Style="{StaticResource DialogFooter}">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyCommand}"
+                  Margin="0,0,10,0"/>
+          <Button Content="Lưu" Style="{StaticResource ButtonCompact}" Command="{Binding LuuCommand}"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

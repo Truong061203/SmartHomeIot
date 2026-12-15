@@ -6,8 +6,8 @@
         <Setter Property="FontSize" Value="{StaticResource FontSizeInput}"/>
         <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
         <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BrushBorderInput}"/>
-        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushBorderStrong}"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
         <Setter Property="Height" Value="48"/>
         <Setter Property="Padding" Value="14,0"/>
     </Style>
@@ -21,7 +21,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource RadiusInput}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                        <ScrollViewer x:Name="PART_ContentHost"
                                       VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -43,7 +43,7 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{StaticResource RadiusInput}">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                        <ScrollViewer x:Name="PART_ContentHost"
                                       VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -162,6 +162,47 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+  <Style x:Key="NutHienMatKhau" TargetType="ToggleButton" BasedOn="{StaticResource ButtonIcon}">
+    <Setter Property="ToolTip" Value="Hiện mật khẩu"/>
+    <Setter Property="AutomationProperties.Name" Value="Hiện mật khẩu"/>
+    <Style.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+        <Setter Property="ToolTip" Value="Ẩn mật khẩu"/>
+        <Setter Property="AutomationProperties.Name" Value="Ẩn mật khẩu"/>
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+  <Style x:Key="GachCheoMat" TargetType="Path">
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding HienMatKhau}" Value="True">
+        <Setter Property="Visibility" Value="Visible"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+    <!-- O mat khau co nut mat (hop nho): PasswordBox va TextBox chong nhau, doi theo HienMatKhau -->
+    <Style x:Key="MatKhauAnNho" TargetType="PasswordBox" BasedOn="{StaticResource InputPassword}">
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Padding" Value="12,0,44,0"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HienMatKhau}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="MatKhauHienNho" TargetType="TextBox" BasedOn="{StaticResource InputTextCompact}">
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Padding" Value="12,0,44,0"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HienMatKhau}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
 </ResourceDictionary>

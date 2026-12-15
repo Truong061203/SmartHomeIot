@@ -3,7 +3,7 @@
 
     <CornerRadius x:Key="RadiusTag">6</CornerRadius>
     <CornerRadius x:Key="RadiusCard">10</CornerRadius>
-    <CornerRadius x:Key="RadiusInput">10</CornerRadius>
+    <CornerRadius x:Key="RadiusInput">12</CornerRadius>
     <CornerRadius x:Key="RadiusButton">12</CornerRadius>
     <CornerRadius x:Key="RadiusIconTile">18</CornerRadius>
     <CornerRadius x:Key="RadiusCardLarge">20</CornerRadius>

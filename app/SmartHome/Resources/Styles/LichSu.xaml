@@ -1,0 +1,188 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Thiet ke: LS11-LS13. Tab gach chan, o loc co nhan, huy hieu ket qua -->
+
+    <Style x:Key="TabGachChan" TargetType="RadioButton">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Gach" Background="Transparent" BorderThickness="0,0,0,3" BorderBrush="Transparent"
+                            Padding="18,12" Margin="0,0,4,-1">
+                        <StackPanel Orientation="Horizontal">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                            <ContentPresenter x:Name="Pill" Margin="8,0,0,0" VerticalAlignment="Center"
+                                              Content="{TemplateBinding Tag}">
+                                <ContentPresenter.ContentTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BrushDangerSoft}" CornerRadius="9" Padding="7,1">
+                                            <TextBlock Text="{Binding}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource BrushDangerDark}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ContentPresenter.ContentTemplate>
+                            </ContentPresenter>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Gach" Property="BorderBrush" Value="{StaticResource BrushPrimary}"/>
+                            <Setter Property="Foreground" Value="{StaticResource BrushPrimary}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="Pill" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="">
+                            <Setter TargetName="Pill" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- O loc: nhan xam + gia tri dam + mui ten. Tag = nhan -->
+    <Style x:Key="ComboLoc" TargetType="ComboBox" BasedOn="{StaticResource ComboCompact}">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                      Focusable="False" ClickMode="Press">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorderStrong}"
+                                            BorderThickness="1" CornerRadius="8">
+                                        <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
+                                              Stroke="{StaticResource BrushStatusOff}" StrokeThickness="1.5" Data="M0,0 L4,4 L8,0"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <StackPanel Orientation="Horizontal" Margin="12,0,32,0" VerticalAlignment="Center"
+                                    HorizontalAlignment="Left" IsHitTestVisible="False">
+                            <TextBlock Text="{TemplateBinding Tag}" Foreground="{StaticResource BrushStatusOff}" Margin="0,0,10,0"/>
+                            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" TextElement.FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True"
+                               Focusable="False" PopupAnimation="Fade">
+                            <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
+                                    BorderThickness="1" CornerRadius="10" Padding="0,4" Margin="0,4,12,12"
+                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="Black" Opacity="0.18" BlurRadius="28" ShadowDepth="10" Direction="270"/>
+                                </Border.Effect>
+                                <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Huy hieu ket qua: Tag = chu ket qua -->
+    <Style x:Key="HuyHieu" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="8,3"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Background" Value="{StaticResource BrushBadgeGrayBg}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Đã mở">
+                <Setter Property="Background" Value="{StaticResource BrushBadgeGreenBg}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Thành công">
+                <Setter Property="Background" Value="{StaticResource BrushBadgeGreenBg}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Từ chối">
+                <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Lỗi">
+                <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Đột nhập">
+                <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Người lạ">
+                <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Không có quyền">
+                <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Bị chặn">
+                <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Gas">
+                <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="HuyHieuChu" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Đã mở">
+                <Setter Property="Foreground" Value="{StaticResource BrushBadgeGreenText}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Thành công">
+                <Setter Property="Foreground" Value="{StaticResource BrushBadgeGreenText}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Từ chối">
+                <Setter Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Lỗi">
+                <Setter Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Đột nhập">
+                <Setter Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Người lạ">
+                <Setter Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Không có quyền">
+                <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Bị chặn">
+                <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="Gas">
+                <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Tieu de cot (chu thuong, 13 SemiBold) va o bang -->
+    <Style x:Key="CotTieuDe" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+        <Setter Property="Margin" Value="14,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="CotO" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushTextPrimary}"/>
+        <Setter Property="Margin" Value="14,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style x:Key="CotOMo" TargetType="TextBlock" BasedOn="{StaticResource CotO}">
+        <Setter Property="Foreground" Value="{StaticResource BrushStatusOff}"/>
+    </Style>
+    <Style x:Key="CotODam" TargetType="TextBlock" BasedOn="{StaticResource CotO}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+</ResourceDictionary>

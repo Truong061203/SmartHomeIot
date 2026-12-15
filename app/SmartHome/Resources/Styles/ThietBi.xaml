@@ -1,0 +1,102 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Gia tri bool that de DataTrigger so voi Tag (chuoi "True" khong khop bool dong hop) -->
+    <sys:Boolean x:Key="GiaTriDung">True</sys:Boolean>
+
+    <!-- TB11: cong tac bat/tat 52x30. Tag = dang bat hay khong; trang thai that den tu ESP32 -->
+    <Style x:Key="CongTac" TargetType="Button">
+        <Setter Property="Width" Value="52"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Nen" CornerRadius="15" Background="{StaticResource BrushBorderStrong}">
+                        <Ellipse x:Name="Nut" Width="24" Height="24" Fill="{StaticResource BrushSurface}"
+                                 HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{StaticResource GiaTriDung}">
+                            <Setter TargetName="Nen" Property="Background" Value="{StaticResource BrushPrimary}"/>
+                            <Setter TargetName="Nut" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter TargetName="Nut" Property="Margin" Value="0,0,3,0"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="HangThietBi" TargetType="Border">
+        <Setter Property="Padding" Value="24,16"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushNeutralSoft}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    </Style>
+
+    <!-- Nhan trang thai nho o dau the (TB11: "Dang dong") -->
+    <Style x:Key="BadgeTrangThai" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource BrushChipNeutralBackground}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="8,3"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="BannerMatEsp32" TargetType="Border" BasedOn="{StaticResource BannerWarning}">
+        <Setter Property="BorderBrush" Value="{StaticResource BrushNoticeBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="18,14"/>
+        <Setter Property="Margin" Value="0,20,0,0"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Dai.HienBanner}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+            <!-- Vua noi lai: o xanh -->
+            <DataTrigger Binding="{Binding Dai.VuaNoiLai}" Value="True">
+                <Setter Property="Background" Value="{StaticResource BrushSuccessSoft}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource BrushSuccess}"/>
+                <Setter Property="TextElement.Foreground" Value="{StaticResource BrushSuccessDark}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Vong xoay "dang ket noi lai" -->
+    <Style x:Key="VongXoay" TargetType="Path">
+        <Setter Property="Data" Value="M9,2 A7,7 0 1 1 2,9"/>
+        <Setter Property="Stroke" Value="{StaticResource BrushNoticeText}"/>
+        <Setter Property="StrokeThickness" Value="2.2"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="Width" Value="18"/>
+        <Setter Property="Height" Value="18"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        <Setter Property="RenderTransform">
+            <Setter.Value><RotateTransform/></Setter.Value>
+        </Setter>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Dai.DangNoiLai}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard Name="Xoay">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle" From="0" To="360"
+                                             Duration="0:0:1" RepeatBehavior="Forever"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <StopStoryboard BeginStoryboardName="Xoay"/>
+                </DataTrigger.ExitActions>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

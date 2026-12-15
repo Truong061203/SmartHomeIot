@@ -1,0 +1,243 @@
+<UserControl x:Class="SmartHome.Views.Pages.LichSuPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:LichSuViewModel}"
+             d:DesignWidth="1600" d:DesignHeight="1000">
+  <!-- Thiet ke: LS11 (ra vao), LS12 (nhat ky lenh), LS13 (canh bao), LS22-LS24 (thanh vien, rong) -->
+  <UserControl.Resources>
+    <Style x:Key="TenNguoi" TargetType="TextBlock" BasedOn="{StaticResource CotODam}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Nguoi}" Value="Người lạ">
+          <Setter Property="Foreground" Value="{StaticResource BrushDanger}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Nguoi}" Value="Không rõ">
+          <Setter Property="FontWeight" Value="Normal"/>
+          <Setter Property="Foreground" Value="{StaticResource BrushStatusOff}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="DongBang" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
+      <Setter Property="BorderThickness" Value="0,1,0,0"/>
+      <Setter Property="Padding" Value="10,12"/>
+    </Style>
+    <Style x:Key="TheSo" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+      <Setter Property="FontSize" Value="26"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <Grid DockPanel.Dock="Top">
+      <StackPanel>
+        <TextBlock Text="Lịch sử" Style="{StaticResource TextPageTitle}"/>
+        <TextBlock Text="{Binding PhuDe}" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+      </StackPanel>
+      <Button Content="Xuất dữ liệu" Style="{StaticResource ButtonPrimary}" HorizontalAlignment="Right" VerticalAlignment="Top"
+              Command="{Binding XuatCommand}"
+              Visibility="{Binding CoTheThongKe, Converter={StaticResource BoolToVisibility}}"/>
+    </Grid>
+
+    <!-- Tab gach chan -->
+    <Border DockPanel.Dock="Top" Margin="0,16,0,0" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Ra vào" IsChecked="True"
+                     Command="{Binding ChonTabCommand}" CommandParameter="0"/>
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Nhật ký lệnh"
+                     Command="{Binding ChonTabCommand}" CommandParameter="1"/>
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Cảnh báo" Tag="{Binding BadgeCanhBao}"
+                     Command="{Binding ChonTabCommand}" CommandParameter="2"/>
+      </StackPanel>
+    </Border>
+
+    <!-- 5 the (LS12) -->
+    <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="0,16,0,0"
+                 Visibility="{Binding CoTheThongKe, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource CardPanel}" Margin="0,0,12,0"><StackPanel>
+        <TextBlock Text="LỆNH TRONG KHOẢNG" Style="{StaticResource TextLabel}"/>
+        <TextBlock Text="{Binding TheLenhHomNay}" Style="{StaticResource TheSo}"/>
+        <TextBlock Text="{Binding TheLenhChiTiet}" Style="{StaticResource TextCaption}"/></StackPanel></Border>
+      <Border Style="{StaticResource CardPanel}" Margin="0,0,12,0"><StackPanel>
+        <TextBlock Text="NÚT TRÊN APP → RELAY" Style="{StaticResource TextLabel}"/>
+        <TextBlock Text="{Binding TheApp}" Style="{StaticResource TheSo}"/>
+        <TextBlock Text="trung bình" Style="{StaticResource TextCaption}"/></StackPanel></Border>
+      <Border Style="{StaticResource CardPanel}" Margin="0,0,12,0"><StackPanel>
+        <TextBlock Text="KHUÔN MẶT → MỞ CỬA" Style="{StaticResource TextLabel}"/>
+        <TextBlock Text="{Binding TheMat}" Style="{StaticResource TheSo}"/>
+        <TextBlock Text="từ khung đầu đến ESP32 xác nhận" Style="{StaticResource TextCaption}"/></StackPanel></Border>
+      <Border Style="{StaticResource CardPanel}" Margin="0,0,12,0"><StackPanel>
+        <TextBlock Text="GIỌNG NÓI → RELAY" Style="{StaticResource TextLabel}"/>
+        <TextBlock Text="{Binding TheGiongNoi}" Style="{StaticResource TheSo}"/>
+        <TextBlock Text="từ lúc thả nút mic" Style="{StaticResource TextCaption}"/></StackPanel></Border>
+      <Border Style="{StaticResource CardPanel}"><StackPanel>
+        <TextBlock Text="TỪ XA → RELAY" Style="{StaticResource TextLabel}"/>
+        <TextBlock Text="{Binding TheTuXa}" Style="{StaticResource TheSo}"/>
+        <TextBlock Text="Blynk qua app" Style="{StaticResource TextCaption}"/></StackPanel></Border>
+    </UniformGrid>
+
+    <!-- Bo loc + chip -->
+    <DockPanel DockPanel.Dock="Top" Margin="0,16,0,0">
+      <Button DockPanel.Dock="Right" Content="Đánh dấu đã xem tất cả" Style="{StaticResource ButtonCompactSecondary}"
+              Command="{Binding DanhDauTatCaCommand}"
+              Visibility="{Binding LaCanhBao, Converter={StaticResource BoolToVisibility}}"/>
+      <StackPanel Orientation="Horizontal">
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Ngày" Width="230" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachNgay}" SelectedIndex="{Binding Ngay}"/>
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Người" Width="190" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachNguoi}" SelectedItem="{Binding NguoiChon}"
+                  Visibility="{Binding CoLocNguoi, Converter={StaticResource BoolToVisibility}}"/>
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Cách mở" Width="190" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachCachMo}" SelectedItem="{Binding CachMo}"
+                  Visibility="{Binding LaRaVao, Converter={StaticResource BoolToVisibility}}"/>
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Nguồn" Width="190" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachNguon}" SelectedItem="{Binding Nguon}"
+                  Visibility="{Binding LaNhatKy, Converter={StaticResource BoolToVisibility}}"/>
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Thiết bị" Width="220" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachThietBi}" SelectedItem="{Binding ThietBiChon}"
+                  Visibility="{Binding LaNhatKy, Converter={StaticResource BoolToVisibility}}"/>
+        <ComboBox Style="{StaticResource ComboLoc}" Tag="Loại" Width="190" Margin="0,0,10,0"
+                  ItemsSource="{Binding DanhSachLoai}" SelectedItem="{Binding Loai}"
+                  Visibility="{Binding LaCanhBao, Converter={StaticResource BoolToVisibility}}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="TrangThaiLS" Content="{Binding NhanTatCa}" IsChecked="True"
+                     Command="{Binding ChonTrangThaiCommand}" CommandParameter="0"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="TrangThaiLS" Content="{Binding NhanChip1}"
+                     Command="{Binding ChonTrangThaiCommand}" CommandParameter="1"
+                     Visibility="{Binding KhongCanhBao, Converter={StaticResource BoolToVisibility}}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="TrangThaiLS" Content="{Binding NhanChip2}"
+                     Command="{Binding ChonTrangThaiCommand}" CommandParameter="2"
+                     Visibility="{Binding KhongCanhBao, Converter={StaticResource BoolToVisibility}}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="TrangThaiLS" Content="{Binding NhanChip3}"
+                     Command="{Binding ChonTrangThaiCommand}" CommandParameter="3"
+                     Visibility="{Binding CoChipLoi, Converter={StaticResource BoolToVisibility}}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="TrangThaiLS" Content="{Binding NhanChuaXem}"
+                     IsChecked="{Binding ChiChuaXem}"
+                     Visibility="{Binding LaCanhBao, Converter={StaticResource BoolToVisibility}}"/>
+      </StackPanel>
+    </DockPanel>
+
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Loi}" Style="{StaticResource TextSub}"
+               Foreground="{StaticResource BrushDanger}" Margin="0,12,0,0"/>
+
+    <!-- The bang: choan het phan con lai -->
+    <Border Style="{StaticResource TableCard}" Margin="0,16,0,0">
+      <DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource BrushRowBorder}" BorderThickness="0,1,0,0">
+          <TextBlock Text="{Binding ChanTrang}" Style="{StaticResource StatusBarText}" Margin="20,12"/>
+        </Border>
+
+        <Grid>
+          <!-- Rong (LS24) -->
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Visibility="{Binding Trong, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding LoiTrong}" Style="{StaticResource TextH2}" HorizontalAlignment="Center"/>
+            <TextBlock Text="Thử chọn ngày khác hoặc bỏ lọc." Style="{StaticResource TextSub}" HorizontalAlignment="Center" Margin="0,4,0,12"/>
+            <Button Content="Bỏ lọc" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding BoLocCommand}" HorizontalAlignment="Center"/>
+          </StackPanel>
+
+          <!-- LS11 Ra vao -->
+          <DockPanel Visibility="{Binding LaRaVao, Converter={StaticResource BoolToVisibility}}">
+            <Border DockPanel.Dock="Top" Height="46" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
+            <Grid Margin="10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="2.2*"/></Grid.ColumnDefinitions><TextBlock Grid.Column="0" Text="Thời gian" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="1" Text="Người" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="2" Text="Cách mở" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="3" Text="Kết quả" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="4" Text="Độ giống" Style="{StaticResource CotTieuDe}" HorizontalAlignment="Right"/><TextBlock Grid.Column="5" Text="Ghi chú" Style="{StaticResource CotTieuDe}"/></Grid></Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding DongRaVao}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:DongRaVaoHien}">
+                    <Border Style="{StaticResource DongBang}">
+                      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/><ColumnDefinition Width="2.2*"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Gio}" Style="{StaticResource CotOMo}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Nguoi}" Style="{StaticResource TenNguoi}"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Cach}" Style="{StaticResource CotO}"/>
+                        <ContentControl Grid.Column="3" Margin="14,0">
+                          <Border Style="{StaticResource HuyHieu}" Tag="{Binding KetQua}">
+                          <TextBlock Text="{Binding KetQua}" Style="{StaticResource HuyHieuChu}"/></Border>
+                        </ContentControl>
+                        <TextBlock Grid.Column="4" Text="{Binding DoGiong}" Style="{StaticResource CotO}" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="5" Text="{Binding GhiChu}" Style="{StaticResource CotOMo}"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- LS12 Nhat ky lenh -->
+          <DockPanel Visibility="{Binding LaNhatKy, Converter={StaticResource BoolToVisibility}}">
+            <Border DockPanel.Dock="Top" Height="46" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
+            <Grid Margin="10,0"><Grid.ColumnDefinitions><ColumnDefinition Width="0.7*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions><TextBlock Grid.Column="0" Text="Mã" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="1" Text="Thời gian" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="2" Text="Nguồn" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="3" Text="Người" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="4" Text="Thiết bị" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="5" Text="Lệnh" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="6" Text="Kết quả" Style="{StaticResource CotTieuDe}"/><TextBlock Grid.Column="7" Text="Đáp ứng (ms)" Style="{StaticResource CotTieuDe}" HorizontalAlignment="Right"/><TextBlock Grid.Column="8" Text="Lý do" Style="{StaticResource CotTieuDe}"/></Grid></Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding DongNhatKy}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:DongNhatKyHien}">
+                    <Border Style="{StaticResource DongBang}">
+                      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="0.7*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Ma}" Style="{StaticResource CotOMo}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Gio}" Style="{StaticResource CotOMo}"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Nguon}" Style="{StaticResource CotO}"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Nguoi}" Style="{StaticResource CotODam}"/>
+                        <TextBlock Grid.Column="4" Text="{Binding ThietBi}" Style="{StaticResource CotO}"/>
+                        <TextBlock Grid.Column="5" Text="{Binding Lenh}" Style="{StaticResource CotO}"/>
+                        <ContentControl Grid.Column="6" Margin="14,0">
+                          <Border Style="{StaticResource HuyHieu}" Tag="{Binding KetQua}">
+                          <TextBlock Text="{Binding KetQua}" Style="{StaticResource HuyHieuChu}"/></Border>
+                        </ContentControl>
+                        <TextBlock Grid.Column="7" Text="{Binding Ms}" Style="{StaticResource CotO}" HorizontalAlignment="Right"/>
+                        <TextBlock Grid.Column="8" Text="{Binding LyDo}" Style="{StaticResource CotOMo}"/>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+
+          <!-- LS13 Canh bao -->
+          <DockPanel Visibility="{Binding LaCanhBao, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel DockPanel.Dock="Top" Margin="24,18,24,14">
+              <TextBlock DockPanel.Dock="Right" Text="Mới nhất ở trên" Style="{StaticResource TextSub}"/>
+              <TextBlock Text="Cảnh báo" Style="{StaticResource TextH2}"/>
+            </DockPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding DongCanhBao}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:DongCanhBaoHien}">
+                    <Border x:Name="Dong" Style="{StaticResource DongBang}" Padding="24,14">
+                      <Grid><Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="64"/><ColumnDefinition Width="*"/><ColumnDefinition Width="170"/><ColumnDefinition Width="90"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource HuyHieu}" Tag="{Binding Loai}" VerticalAlignment="Top" HorizontalAlignment="Left" MinWidth="64">
+                          <TextBlock Text="{Binding Loai}" Style="{StaticResource HuyHieuChu}"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0">
+                          <TextBlock Text="{Binding Tieu}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource BrushTextPrimary}"/>
+                          <TextBlock Text="{Binding ChiTiet}" FontSize="13" Foreground="{StaticResource BrushStatusOff}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Gio}" Style="{StaticResource CotOMo}" VerticalAlignment="Top"/>
+                        <Button Grid.Column="3" Content="Đã xem" Style="{StaticResource ButtonCompactSecondary}" Height="34" HorizontalAlignment="Right"
+                                Command="{Binding DataContext.DanhDauCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding Id}"
+                                Visibility="{Binding ChuaXem, Converter={StaticResource BoolToVisibility}}"/>
+                        <TextBlock Grid.Column="3" Text="Đã xem" Style="{StaticResource CotOMo}" HorizontalAlignment="Right"
+                                   Visibility="{Binding DaXem, Converter={StaticResource BoolToVisibility}}"/>
+                      </Grid>
+                    </Border>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding ChuaXem}" Value="True">
+                        <Setter TargetName="Dong" Property="Background" Value="{StaticResource BrushAlertNew}"/>
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </Grid>
+      </DockPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

@@ -11,6 +11,9 @@ using SmartHome.ViewModels.Base;
 
 namespace SmartHome.ViewModels;
 
+// Gom phu thuoc chung de constructor khong qua 4 tham so
+public sealed record ThamSoCameraViewModel(IDialogService Dialog, INhanDienService NhanDien, ILogger<CameraViewModel> Logger);
+
 public enum BoLocCamera
 {
     TatCa,
@@ -28,19 +31,26 @@ public sealed partial class CameraViewModel : ViewModelBase, IDisposable
     private readonly double _nguong;
     private readonly Func<ThamSoHopCamera, ThemSuaCameraViewModel> _taoHop;
     private readonly IDialogService _dialog;
+    private readonly INhanDienService _nhanDien;
+    private readonly DispatcherTimer _dongHoXuLy;
     private List<CameraDongViewModel> _tatCa = [];
 
     public CameraViewModel(IDanhSachCameraService danhSach, Func<ThamSoHopCamera, ThemSuaCameraViewModel> taoHop,
-        IOptions<CauHinhNhanDien> nhanDien, IDialogService dialog, ILogger<CameraViewModel> logger)
-        : base(logger)
+        IOptions<CauHinhNhanDien> nhanDien, ThamSoCameraViewModel thamSo)
+        : base(thamSo.Logger)
     {
+        _nhanDien = thamSo.NhanDien;
         _danhSach = danhSach;
         _taoHop = taoHop;
-        _dialog = dialog;
+        _dialog = thamSo.Dialog;
         _nguong = nhanDien.Value.Nguong;
         _dispatcher = Application.Current.Dispatcher;
         _danhSach.ThayDoi += KhiDanhSachDoi;
         LamMoi();
+
+        _dongHoXuLy = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _dongHoXuLy.Tick += (_, _) => CapNhatXuLy();
+        _dongHoXuLy.Start();
     }
 
     [ObservableProperty]
@@ -90,7 +100,17 @@ public sealed partial class CameraViewModel : ViewModelBase, IDisposable
             .Select((camera, i) => new CameraDongViewModel(camera, i + 1, _danhSach.TrangThaiCua(camera), this))
             .ToList();
         CapNhatSoLieu();
+        CapNhatXuLy();
         LocLai();
+    }
+
+    // Cot XU LY: so khung/giay model xu ly duoc tren camera dang co hinh
+    private void CapNhatXuLy()
+    {
+        string xuLy = _nhanDien.SanSang
+            ? string.Create(CultureInfo.InvariantCulture, $"{_nhanDien.FpsXuLy:0} fps")
+            : "Thiếu model";
+        foreach (var dong in _tatCa) dong.XuLy = dong.TrangThai == TrangThaiCamera.CoHinh ? xuLy : "—";
     }
 
     private void CapNhatSoLieu()
@@ -136,6 +156,7 @@ public sealed partial class CameraViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         _danhSach.ThayDoi -= KhiDanhSachDoi;
+        _dongHoXuLy.Stop();
         // Roi man khi hop dang mo: dong hop de nha webcam cua khung xem truoc
         HopCamera?.HuyCommand.Execute(null);
         _huyToast?.Cancel();

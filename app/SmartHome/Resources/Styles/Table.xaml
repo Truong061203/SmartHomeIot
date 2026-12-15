@@ -1,11 +1,13 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:helpers="clr-namespace:SmartHome.Helpers">
 
   <Style x:Key="TableCard" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="helpers:CatTheoGoc.Bat" Value="True"/>
   </Style>
 
   <Style x:Key="TableHeaderText" TargetType="TextBlock">

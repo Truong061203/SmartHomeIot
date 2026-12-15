@@ -1,0 +1,163 @@
+<UserControl x:Class="SmartHome.Views.Pages.HopXacNhanThanhVienView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:helpers="clr-namespace:SmartHome.Helpers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ThanhVienViewModel}">
+  <!-- Hop hoi cua trang Thanh vien: TV16/17 khoa, TV23 dat lai mat khau, TV44/TV45 xoa, toast -->
+  <Grid>
+    <!-- TV16 / TV17: khoa / mo khoa tai khoan -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHoiKhoa, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <Border Style="{StaticResource DialogSmall}">
+        <StackPanel>
+          <StackPanel Margin="28,28,28,20">
+            <TextBlock Text="{Binding TieuDeKhoa}" Style="{StaticResource TextBase}" FontSize="20" FontWeight="Bold"
+                       Margin="0,0,0,8" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding NoiDungKhoa}" Style="{StaticResource TextSub}" FontSize="15" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Border Style="{StaticResource DialogFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyKhoaCommand}"
+                      Margin="0,0,10,0"/>
+              <Button Content="{Binding NutKhoa}" Style="{StaticResource ButtonCompact}" Command="{Binding XacNhanKhoaCommand}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- TV23: dat lai mat khau -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHoiMatKhau, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <Border Style="{StaticResource DialogSmall}">
+        <StackPanel>
+          <StackPanel Margin="28,28,28,20">
+            <TextBlock Text="{Binding TieuDeMatKhau}" Style="{StaticResource TextBase}" FontSize="20" FontWeight="Bold"
+                       Margin="0,0,0,16" TextWrapping="Wrap"/>
+            <TextBlock Text="Mật khẩu mới (≥ 8 ký tự)" Style="{StaticResource LabelO}"/>
+            <PasswordBox Style="{StaticResource InputPasswordCompact}" helpers:MatKhauBinding.MatKhau="{Binding MatKhauMoi}"/>
+            <TextBlock Text="Nhập lại" Style="{StaticResource LabelO}" Margin="0,14,0,6"/>
+            <PasswordBox Style="{StaticResource InputPasswordCompact}" helpers:MatKhauBinding.MatKhau="{Binding MatKhauNhapLai}"/>
+            <TextBlock Text="{Binding LoiMatKhau}" Style="{StaticResource TextSub}" FontSize="13" Margin="0,10,0,0"
+                       Foreground="{StaticResource BrushDanger}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding GhiChuMatKhau}" Style="{StaticResource TextHint}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+          <Border Style="{StaticResource DialogFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyMatKhauCommand}"
+                      Margin="0,0,10,0"/>
+              <Button Content="Đặt lại" Style="{StaticResource ButtonCompact}" Command="{Binding XacNhanMatKhauCommand}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- TV44: khong xoa duoc Admin cuoi -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoAdminCuoi, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <Border Style="{StaticResource DialogSmall}">
+        <StackPanel>
+          <StackPanel Margin="28,28,28,20">
+            <TextBlock Style="{StaticResource TextBase}" FontSize="20" FontWeight="Bold" Margin="0,0,0,8" TextWrapping="Wrap">
+              <Run Text="Không thể xoá"/> <Run Text="{Binding AdminCuoi.HoTen, Mode=OneWay}"/>
+            </TextBlock>
+            <TextBlock Style="{StaticResource TextSub}" FontSize="15" TextWrapping="Wrap"
+                       Text="Đây là Admin duy nhất. Hãy chọn người khác làm Admin trước khi xoá."/>
+          </StackPanel>
+          <Border Style="{StaticResource DialogFooter}">
+            <Button Content="Đã hiểu" Style="{StaticResource ButtonCompact}" HorizontalAlignment="Right"
+                    Command="{Binding DongAdminCuoiCommand}"/>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- TV45: xoa mot nguoi -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHoiXoa, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <Border Style="{StaticResource DialogSmall}">
+        <StackPanel>
+          <StackPanel Margin="28,28,28,20">
+            <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource BrushDangerSoft}" HorizontalAlignment="Left">
+              <Viewbox Width="20" Height="20">
+                <Path Stroke="{StaticResource BrushDanger}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" Data="M12,3 L22,20 H2 Z M12,10 V14 M12,17 V17.01"/>
+              </Viewbox>
+            </Border>
+            <TextBlock Style="{StaticResource TextBase}" FontSize="20" FontWeight="Bold" Margin="0,16,0,8" TextWrapping="Wrap">
+              <Run Text="Xoá"/> <Run Text="{Binding DangHoiXoa.HoTen, Mode=OneWay}"/><Run Text="?"/>
+            </TextBlock>
+            <TextBlock Style="{StaticResource TextSub}" FontSize="15" TextWrapping="Wrap"
+                       Text="Dữ liệu chỉ xoá trên máy này, không có bản sao trên server."/>
+            <Border Style="{StaticResource SectionBox}" Margin="0,16,0,0">
+              <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Avatar}">
+                  <TextBlock Text="{Binding DangHoiXoa.ChuCai}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding DangHoiXoa.HoTen}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"/>
+                  <TextBlock Text="{Binding DangHoiXoa.PhuDe}" Style="{StaticResource TextHint}" FontSize="13"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BannerDanger}" Margin="0,12,0,0">
+              <TextBlock TextWrapping="Wrap">
+                <Run Text="⚠"/> <Run Text="{Binding DangHoiXoa.HoTen, Mode=OneWay}"/> <Run Text="sẽ mất hẳn. Ảnh khuôn mặt và tài khoản bị xoá. Lịch sử ra vào vẫn giữ tên. Chỉ hoàn tác được trong 6 giây."/>
+              </TextBlock>
+            </Border>
+          </StackPanel>
+          <Border Style="{StaticResource DialogFooter}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Command="{Binding HuyXoaCommand}"
+                      Margin="0,0,10,0"/>
+              <Button Style="{StaticResource ButtonCompactDanger}" Command="{Binding XacNhanXoaCommand}">
+                <TextBlock>
+                  <Run Text="Xoá"/> <Run Text="{Binding DangHoiXoa.HoTen, Mode=OneWay}"/>
+                </TextBlock>
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Toast co Hoan tac (6 giay) -->
+    <Border Style="{StaticResource Toast}" Margin="0,0,0,36"
+            Visibility="{Binding CoToast, Converter={StaticResource BoolToVisibility}}">
+      <Grid>
+        <DockPanel Margin="16,14,10,17">
+          <Viewbox DockPanel.Dock="Left" Width="20" Height="20" VerticalAlignment="Top" Margin="0,2,12,0">
+            <Path Stroke="{StaticResource BrushSuccess}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round" Data="M5,12 L10,17 L19,7"/>
+          </Viewbox>
+          <Button DockPanel.Dock="Right" Style="{StaticResource ButtonIcon}" Width="28" Height="28" VerticalAlignment="Top"
+                  Command="{Binding DongToastCommand}" AutomationProperties.Name="Đóng">
+            <Path Stroke="{StaticResource BrushNavUserRole}" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round" Data="M0,0 L10,10 M10,0 L0,10"/>
+          </Button>
+          <StackPanel>
+            <TextBlock Text="{Binding ToastTieuDe}" Style="{StaticResource TextBase}" FontSize="15" FontWeight="Bold"
+                       Foreground="{StaticResource BrushTextOnPrimary}"/>
+            <TextBlock Text="{Binding ToastPhu}" Style="{StaticResource TextBase}" FontSize="13"
+                       Foreground="{StaticResource BrushNavUserRole}" Margin="0,2,0,0"/>
+            <Button Content="Hoàn tác" Style="{StaticResource ButtonLink}" Command="{Binding HoanTacCommand}"
+                    HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Visibility="{Binding ToastCoHoanTac, Converter={StaticResource BoolToVisibility}}"/>
+          </StackPanel>
+        </DockPanel>
+        <Border Height="3" VerticalAlignment="Bottom" Background="{StaticResource BrushSuccess}" CornerRadius="0,0,14,14"
+                RenderTransformOrigin="0,0.5">
+          <Border.RenderTransform>
+            <ScaleTransform ScaleX="{Binding ToastConLai}"/>
+          </Border.RenderTransform>
+        </Border>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

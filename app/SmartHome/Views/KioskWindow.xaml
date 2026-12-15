@@ -29,7 +29,20 @@
               </Border.Background>
             </Border>
 
-            <Border Style="{StaticResource KioskChip}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24">
+            <!-- Khung mat: toa do da doi sang vung camera 1328x1032 trong ViewModel -->
+            <Canvas ClipToBounds="True" Visibility="{Binding ThayMat, Converter={StaticResource BoolToVisibility}}">
+              <Border Style="{StaticResource KioskFaceBox}" Canvas.Left="{Binding OMat.X}" Canvas.Top="{Binding OMat.Y}"
+                      Width="{Binding OMat.Width}" Height="{Binding OMat.Height}"/>
+              <Border Style="{StaticResource KioskFaceTag}" Canvas.Left="{Binding OMat.X}" Canvas.Top="{Binding NhanTren}">
+                <TextBlock Style="{StaticResource KioskFaceTagText}" Text="{Binding NhanMat}"/>
+              </Border>
+            </Canvas>
+
+            <Border Style="{StaticResource KioskBanner}">
+              <TextBlock Style="{StaticResource KioskBannerText}" Text="Mất kết nối với cửa. Lệnh mở cửa từ app đang tạm khoá."/>
+            </Border>
+
+            <Border Style="{StaticResource KioskCameraChip}">
               <StackPanel Orientation="Horizontal">
                 <Ellipse Style="{StaticResource KioskCameraDot}"/>
                 <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="{Binding ChipCamera}"/>
@@ -42,7 +55,7 @@
             <Border Style="{StaticResource KioskMessage}">
               <StackPanel>
                 <TextBlock Style="{StaticResource KioskText}" FontSize="40" FontWeight="Bold" Text="{Binding TieuDe}"/>
-                <TextBlock Style="{StaticResource KioskMuted}" FontSize="20" Margin="0,6,0,0" Text="{Binding PhuDe}"/>
+                <TextBlock Style="{StaticResource KioskPhuDe}" Text="{Binding PhuDe}"/>
               </StackPanel>
             </Border>
           </Grid>
@@ -65,38 +78,52 @@
             </StackPanel>
           </Border>
 
-          <!-- Chua co MQTT (A3): chip xam -->
+          <!-- Trang thai ESP32, broker MQTT va cua (K16, K18) -->
           <Border Grid.Row="2" Style="{StaticResource KioskCard}">
             <StackPanel>
               <TextBlock Style="{StaticResource KioskCardTitle}" Text="TRẠNG THÁI"/>
               <WrapPanel>
                 <Border Style="{StaticResource KioskChip}">
                   <StackPanel Orientation="Horizontal">
-                    <Ellipse Style="{StaticResource KioskDot}"/>
-                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="ESP32 chưa kết nối"/>
+                    <Ellipse Style="{StaticResource KioskDotEsp32}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="{Binding ChipEsp32}"/>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource KioskChip}">
                   <StackPanel Orientation="Horizontal">
-                    <Ellipse Style="{StaticResource KioskDot}"/>
-                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="MQTT chưa kết nối"/>
+                    <Ellipse Style="{StaticResource KioskDotMqtt}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="MQTT"/>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource KioskChip}">
                   <StackPanel Orientation="Horizontal">
-                    <Ellipse Style="{StaticResource KioskDot}"/>
-                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="Cửa: không rõ"/>
+                    <Ellipse Style="{StaticResource KioskDotCua}"/>
+                    <TextBlock Style="{StaticResource KioskText}" FontSize="15" Text="{Binding ChipCua}"/>
                   </StackPanel>
                 </Border>
               </WrapPanel>
             </StackPanel>
           </Border>
 
-          <!-- Chua co SQLite: chua co lich su -->
+          <!-- Lich su ra vao va canh bao moi nhat tu CSDL -->
           <Border Grid.Row="4" Style="{StaticResource KioskCard}">
             <StackPanel>
               <TextBlock Style="{StaticResource KioskCardTitle}" Text="GẦN ĐÂY"/>
-              <TextBlock Style="{StaticResource KioskMuted}" FontSize="16" Text="Chưa có dữ liệu"/>
+              <TextBlock Style="{StaticResource KioskGanDayTrong}" Text="Chưa có dữ liệu"/>
+              <ItemsControl ItemsSource="{Binding GanDay}" Margin="0,-8,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource KioskSuKien}">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource KioskMuted}" FontSize="16"
+                                   Margin="12,0,0,0" Text="{Binding Gio}"/>
+                        <TextBlock Style="{StaticResource KioskText}" FontSize="16" Text="{Binding NoiDung}"
+                                   TextTrimming="CharacterEllipsis"/>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
           </Border>
         </Grid>

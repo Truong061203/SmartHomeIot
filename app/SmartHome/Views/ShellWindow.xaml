@@ -21,6 +21,15 @@
     <DataTemplate DataType="{x:Type vm:CameraViewModel}">
       <pages:CameraPage/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ThanhVienViewModel}">
+      <pages:ThanhVienPage/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ThietBiCuaViewModel}">
+      <pages:ThietBiCuaPage/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LichSuViewModel}">
+      <pages:LichSuPage/>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChuaLamViewModel}">
       <pages:ChuaLamPage/>
     </DataTemplate>
@@ -45,26 +54,63 @@
                    Foreground="{StaticResource BrushTextOnPrimary}" VerticalAlignment="Center" Margin="10,0,0,0"/>
       </StackPanel>
 
-      <Border DockPanel.Dock="Bottom" Style="{StaticResource NavUserCard}" Margin="16,0,16,22">
-        <StackPanel Orientation="Horizontal">
-          <Border Style="{StaticResource Avatar}">
-            <TextBlock Text="{Binding ChuCaiDau}" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      <Grid DockPanel.Dock="Bottom" Margin="16,0,16,22">
+        <ToggleButton x:Name="TheNguoiDung" Style="{StaticResource NavUserToggle}"
+                      IsChecked="{Binding MenuTaiKhoanMo}" AutomationProperties.Name="Menu tài khoản">
+          <DockPanel>
+            <Viewbox DockPanel.Dock="Right" Width="14" Height="14" VerticalAlignment="Center">
+              <Path Data="M6,15 L12,9 18,15" Stroke="{StaticResource BrushNavUserRole}" StrokeThickness="2"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            </Viewbox>
+            <Border Style="{StaticResource Avatar}">
+              <TextBlock Text="{Binding ChuCaiDau}" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding TenNguoiDung}" FontFamily="{StaticResource FontFamilyBase}" FontSize="15"
+                         FontWeight="Bold" Foreground="{StaticResource BrushTextOnPrimary}"/>
+              <TextBlock Text="{Binding VaiTro}" FontFamily="{StaticResource FontFamilyBase}" FontSize="13"
+                         Foreground="{StaticResource BrushNavUserRole}"/>
+            </StackPanel>
+          </DockPanel>
+        </ToggleButton>
+
+        <Popup IsOpen="{Binding MenuTaiKhoanMo}" StaysOpen="False" AllowsTransparency="True"
+               PlacementTarget="{Binding ElementName=TheNguoiDung}" Placement="Top" HorizontalOffset="-12"
+               Width="232">
+          <Border Style="{StaticResource UserMenuCard}">
+            <StackPanel>
+              <DockPanel Margin="16,16,16,14">
+                <Border Style="{StaticResource Avatar}">
+                  <TextBlock Text="{Binding ChuCaiDau}" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding TenNguoiDung}" Style="{StaticResource TextBody}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding TenDangNhap}" Style="{StaticResource TextBody}" FontSize="13"
+                             Foreground="{StaticResource BrushTextMuted}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Height="1" Background="{StaticResource BrushRowBorder}"/>
+              <Button Style="{StaticResource UserMenuItemDanger}" Margin="6" Command="{Binding DangXuatCommand}"
+                      AutomationProperties.Name="Đăng xuất">
+                <StackPanel Orientation="Horizontal">
+                  <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                    <Path Data="M9,21 H5 V3 H9 M16,17 L21,12 16,7 M21,12 H9" Stroke="{StaticResource BrushDanger}"
+                          StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                  </Viewbox>
+                  <TextBlock Text="Đăng xuất" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
           </Border>
-          <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding TenNguoiDung}" FontFamily="{StaticResource FontFamilyBase}" FontSize="15"
-                       FontWeight="Bold" Foreground="{StaticResource BrushTextOnPrimary}"/>
-            <TextBlock Text="{Binding VaiTro}" FontFamily="{StaticResource FontFamilyBase}" FontSize="13"
-                       Foreground="{StaticResource BrushNavUserRole}"/>
-          </StackPanel>
-        </StackPanel>
-      </Border>
+        </Popup>
+      </Grid>
 
       <ItemsControl ItemsSource="{Binding CacNhom}" Margin="16,0">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <StackPanel>
-              <TextBlock Text="{Binding TieuDe}" Style="{StaticResource NavGroupHeader}"/>
               <ItemsControl ItemsSource="{Binding Muc}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>

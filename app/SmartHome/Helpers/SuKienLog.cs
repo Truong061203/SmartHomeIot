@@ -25,11 +25,14 @@ public static class SuKienLog
     public static readonly EventId CuaDong = new(301, "CUA_DONG");
     public static readonly EventId LenhBiChan = new(302, "LENH_BI_CHAN");
     public static readonly EventId DoiPin = new(303, "DOI_PIN");
+    public static readonly EventId DieuKhienThietBi = new(304, "DIEU_KHIEN_THIET_BI");
 
     // 4xx: tai khoan va an ninh
     public static readonly EventId DangNhap = new(400, "DANG_NHAP");
     public static readonly EventId DangNhapSai = new(401, "DANG_NHAP_SAI");
     public static readonly EventId NguoiLa = new(402, "NGUOI_LA");
+    public static readonly EventId NhanRa = new(403, "NHAN_RA");
+    public static readonly EventId KhoaTamMatKhau = new(404, "KHOA_TAM_MAT_KHAU");
 
     // 5xx: moi truong
     public static readonly EventId CanhBaoGas = new(500, "CANH_BAO_GAS");

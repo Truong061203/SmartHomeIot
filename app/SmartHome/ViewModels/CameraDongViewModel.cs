@@ -41,8 +41,9 @@ public sealed partial class CameraDongViewModel : ObservableObject
         _ => "● Đang chạy",
     };
 
-    // So khung/giay model AI xu ly (khong phai toc do webcam); chua co nhan dien nen de "—"
-    public string XuLy { get; } = "—";
+    // So khung/giay model AI xu ly (khong phai toc do webcam), CameraViewModel cap nhat moi giay
+    [ObservableProperty]
+    private string _xuLy = "—";
 
     [ObservableProperty]
     private bool _menuMo;

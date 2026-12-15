@@ -3,10 +3,12 @@ using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Display;
@@ -14,7 +16,10 @@ using SmartHome.Helpers;
 using SmartHome.Models;
 using SmartHome.Services;
 using SmartHome.Services.Data;
+using SmartHome.Services.DieuPhoi;
+using SmartHome.Services.Mqtt;
 using SmartHome.Services.Interfaces;
+using SmartHome.Services.Security;
 using SmartHome.Services.Vision;
 using SmartHome.ViewModels;
 using SmartHome.Views;
@@ -27,6 +32,8 @@ public partial class App : Application
 {
     private const string MauDong =
         "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {MaSuKien}{SourceContext}{MaLenhHienThi}: {Message:lj}{NewLine}{Exception}";
+
+    private const string TenFileCsdl = "smarthome.db";
 
     private IHost? _host;
     private DateTime _thoiDiemBatDau;
@@ -95,12 +102,13 @@ public partial class App : Application
                 .ConfigureServices(DangKyDichVu)
                 .Build();
 
+            await MoCsdlAsync(_host.Services, thuMucDuLieu);
             await _host.StartAsync();
 
             TheoSuKien(SuKienLog.KhoiDong).Information("Khởi động xong, lần chạy #{LanChay}", _lanChay);
-            var cuaSoChinh = _host.Services.GetRequiredService<ShellWindow>();
-            MainWindow = cuaSoChinh;
-            cuaSoChinh.Show();
+            _host.Services.GetRequiredService<IPhienDangNhap>().ThayDoi += KhiPhienThayDoi;
+            if (!cauHinh.GetValue<bool>("BoQuaDangNhap") || !await VaoThangAdminAsync())
+                await MoCuaSoDangNhapAsync();
         }
         catch (Exception ex)
         {
@@ -109,6 +117,52 @@ public partial class App : Application
                 "SmartHome", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(-1);
         }
+    }
+
+    // Dang nhap -> mo Shell; dang xuat (phien null) -> ve cua so dang nhap.
+    // Loi o day do bo bat loi toan cuc (DispatcherUnhandledException) ghi log.
+    private async void KhiPhienThayDoi(object? sender, EventArgs e)
+    {
+        var phien = (IPhienDangNhap)sender!;
+        if (phien.HienTai is null) await MoCuaSoDangNhapAsync();
+        else DoiCuaSoChinh(Services.GetRequiredService<ShellWindow>());
+    }
+
+    // Tam an man dang nhap khi dang lam phan khac: vao Shell bang admin dau tien.
+    // Chua co admin thi tra false de van mo man dang nhap (tao admin lan dau).
+    private static async Task<bool> VaoThangAdminAsync()
+    {
+        var admin = await Services.GetRequiredService<ITaiKhoanService>().LayAdminDauTienAsync();
+        if (admin is null) return false;
+        Log.Information("Bỏ qua đăng nhập (BoQuaDangNhap = true), vào bằng {TenDangNhap}", admin.TenDangNhap);
+        Services.GetRequiredService<IPhienDangNhap>().Dat(admin);
+        return true;
+    }
+
+    private async Task MoCuaSoDangNhapAsync()
+    {
+        var cuaSo = Services.GetRequiredService<DangNhapWindow>();
+        await ((DangNhapViewModel)cuaSo.DataContext).KhoiTaoAsync();
+        DoiCuaSoChinh(cuaSo);
+    }
+
+    // Gan MainWindow moi truoc khi dong cua so cu, de OnMainWindowClose khong tat app.
+    // WPF tu gan cua so dau tien duoc tao lam MainWindow nen cu co the chinh la moi.
+    private void DoiCuaSoChinh(Window moi)
+    {
+        var cu = MainWindow;
+        MainWindow = moi;
+        moi.Show();
+        if (cu != moi) cu?.Close();
+    }
+
+    // Tao file CSDL va cac bang neu chua co (khong dung migration)
+    private static async Task MoCsdlAsync(IServiceProvider services, string thuMucDuLieu)
+    {
+        var factory = services.GetRequiredService<IDbContextFactory<SmartHomeDbContext>>();
+        await using var db = await factory.CreateDbContextAsync();
+        await db.Database.EnsureCreatedAsync();
+        Log.Information("Đã mở CSDL {DuongDan}", Path.Combine(thuMucDuLieu, TenFileCsdl));
     }
 
     private static void GhiCanhBaoThieuModel()
@@ -122,6 +176,11 @@ public partial class App : Application
     // Dang ky interface -> lop that. Cac Service/ViewModel moi them vao day.
     private static void DangKyDichVu(HostBuilderContext context, IServiceCollection services)
     {
+        string duongDanCsdl = Path.Combine(ThuMucDuLieu.Lay(context.Configuration), TenFileCsdl);
+        services.AddDbContextFactory<SmartHomeDbContext>(o => o.UseSqlite($"Data Source={duongDanCsdl}"));
+        services.AddSingleton<ITaiKhoanService, TaiKhoanService>();
+        services.AddSingleton<IChongDoanMatKhau, ChongDoanMatKhau>();
+        services.AddSingleton<IPhienDangNhap, PhienDangNhap>();
         services.Configure<CauHinhCamera>(context.Configuration.GetSection("Camera"));
         services.Configure<CauHinhNhanDien>(context.Configuration.GetSection("NhanDien"));
         services.AddSingleton<ICaiDatService, CaiDatService>();
@@ -130,6 +189,12 @@ public partial class App : Application
         services.AddSingleton<IDanhSachCameraService>(sp => sp.GetRequiredService<DanhSachCameraService>());
         services.AddHostedService(sp => sp.GetRequiredService<DanhSachCameraService>());
         services.AddSingleton<INguonCameraService, NguonCameraService>();
+        services.AddTransient<ThamSoCameraViewModel>();
+        services.AddSingleton<IPhatHienMatService, PhatHienMatService>();
+        services.AddSingleton<IEmbeddingService, EmbeddingService>();
+        services.AddSingleton<NhanDienService>();
+        services.AddSingleton<INhanDienService>(sp => sp.GetRequiredService<NhanDienService>());
+        services.AddHostedService(sp => sp.GetRequiredService<NhanDienService>());
         services.AddSingleton<IDialogService, DialogService>();
         // Camera rieng cho khung xem truoc trong hop Them/Sua; hop tu DisposeAsync khi dong
         services.AddTransient<Func<ICameraService>>(sp => () => ActivatorUtilities.CreateInstance<CameraService>(sp));
@@ -137,9 +202,47 @@ public partial class App : Application
             thamSo => ActivatorUtilities.CreateInstance<ThemSuaCameraViewModel>(sp, thamSo));
         // Tao trang bang ActivatorUtilities de DI khong giu trang cu den luc tat app; Shell tu Dispose khi doi trang
         services.AddTransient<Func<CameraViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CameraViewModel>(sp));
+        services.AddTransient<Func<ThamSoHopThanhVien, ThemSuaThanhVienViewModel>>(sp =>
+            thamSo => ActivatorUtilities.CreateInstance<ThemSuaThanhVienViewModel>(sp, thamSo));
+        services.AddSingleton<IKhuonMatService, KhuonMatService>();
+        services.AddSingleton<IRaVaoService, RaVaoService>();
+        services.Configure<CauHinhKhoaMatKhau>(context.Configuration.GetSection("KhoaMatKhau"));
+        services.Configure<CauHinhMqtt>(context.Configuration.GetSection("Mqtt"));
+        services.AddSingleton<MqttService>();
+        services.AddSingleton<IMqttService>(sp => sp.GetRequiredService<MqttService>());
+        services.AddHostedService(sp => sp.GetRequiredService<MqttService>());
+        services.AddSingleton(sp => new DieuPhoiCauHinh(
+            TimeSpan.FromMilliseconds(sp.GetRequiredService<IOptions<CauHinhMqtt>>().Value.ChoPhanHoiMs),
+            TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<CauHinhNhanDien>>().Value.ChoGiay)));
+        services.AddSingleton<INhatKyLenhService, NhatKyLenhService>();
+        services.AddSingleton<ILichSuService, LichSuService>();
+        services.AddSingleton<IDieuPhoiService, DieuPhoiService>();
+        services.AddTransient(sp => new NguonXemTruoc(sp.GetRequiredService<IDanhSachCameraService>(),
+            sp.GetRequiredService<ICameraService>(), sp.GetRequiredService<Func<ICameraService>>(),
+            sp.GetRequiredService<INguonCameraService>()));
+        services.AddTransient<Func<ThanhVien, DangKyAnhViewModel>>(sp =>
+            tv => ActivatorUtilities.CreateInstance<DangKyAnhViewModel>(sp, tv));
+        services.AddTransient<Func<ThanhVienViewModel>>(sp => () => ActivatorUtilities.CreateInstance<ThanhVienViewModel>(sp));
+        services.AddTransient<ThietBiCuaDichVu>();
+        services.AddTransient<Func<LichSuViewModel>>(sp => () => ActivatorUtilities.CreateInstance<LichSuViewModel>(sp));
+        services.AddTransient(sp => new CacTrangShell(
+            sp.GetRequiredService<Func<CameraViewModel>>(), sp.GetRequiredService<Func<ThanhVienViewModel>>(),
+            sp.GetRequiredService<Func<ThietBiCuaViewModel>>(), sp.GetRequiredService<Func<LichSuViewModel>>()));
+        services.AddTransient<Func<ThietBiCuaViewModel>>(sp => () => ActivatorUtilities.CreateInstance<ThietBiCuaViewModel>(sp));
+        services.AddTransient<KioskCua>();
         services.AddTransient<Func<KioskViewModel>>(sp => () => ActivatorUtilities.CreateInstance<KioskViewModel>(sp));
-        services.AddSingleton<ShellViewModel>();
-        services.AddSingleton(sp => new ShellWindow { DataContext = sp.GetRequiredService<ShellViewModel>() });
+        // Cua so da dong khong mo lai duoc nen moi lan dang nhap/dang xuat tao cua so moi (Transient).
+        // Shell tu Dispose ViewModel khi dong de tat trang dang mo (camera).
+        services.AddTransient<DangNhapViewModel>();
+        services.AddTransient(sp => new DangNhapWindow { DataContext = sp.GetRequiredService<DangNhapViewModel>() });
+        // ShellViewModel la IDisposable: tao bang ActivatorUtilities de DI khong giu lai den luc tat app
+        services.AddTransient(sp =>
+        {
+            var vm = ActivatorUtilities.CreateInstance<ShellViewModel>(sp);
+            var cuaSo = new ShellWindow { DataContext = vm };
+            cuaSo.Closed += (_, _) => vm.Dispose();
+            return cuaSo;
+        });
     }
 
     // Tat dong bo: OnExit async void se tra ve ngay o await dau, phan don dep phia sau khong con thread UI de chay
@@ -147,8 +250,16 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         TheoSuKien(SuKienLog.Tat).Information("Đang tắt app");
-        var tatXong = Task.Run(TatHostAsync).Wait(TimeSpan.FromSeconds(10));
-        if (!tatXong) Log.Warning("Tắt dịch vụ quá 10 s, bỏ qua và thoát");
+        try
+        {
+            var tatXong = Task.Run(TatHostAsync).Wait(TimeSpan.FromSeconds(10));
+            if (!tatXong) Log.Warning("Tắt dịch vụ quá 10 s, bỏ qua và thoát");
+        }
+        catch (AggregateException ex)
+        {
+            // Loi luc tat khong duoc lam mat khung ket thuc log
+            Log.Error(ex.Flatten(), "Tắt dịch vụ lỗi, bỏ qua và thoát");
+        }
         Log.CloseAndFlush();
 
         GhiKhungKetThuc();

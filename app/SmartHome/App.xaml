@@ -17,7 +17,10 @@
                 <ResourceDictionary Source="Resources/Styles/Nav.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/Table.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/Overlay.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/ThanhVien.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/Kiosk.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/ThietBi.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/LichSu.xaml"/>
                 <ResourceDictionary Source="Resources/Converters.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

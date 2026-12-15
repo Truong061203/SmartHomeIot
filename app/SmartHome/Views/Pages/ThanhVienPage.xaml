@@ -1,0 +1,118 @@
+<UserControl x:Class="SmartHome.Views.Pages.ThanhVienPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:pages="clr-namespace:SmartHome.Views.Pages"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ThanhVienViewModel}"
+             d:DesignWidth="1600" d:DesignHeight="1000">
+  <!-- Thiet ke: trang Thanh vien, man TV10 (danh sach + chi tiet), TV15 (menu) -->
+  <Grid>
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top">
+        <Button DockPanel.Dock="Right" Content="+ Thêm thành viên" Style="{StaticResource ButtonCompact}"
+                VerticalAlignment="Top" Command="{Binding MoThemCommand}"/>
+        <StackPanel>
+          <TextBlock Text="Thành viên" Style="{StaticResource TextPageTitle}"/>
+          <TextBlock Text="{Binding TomTat}" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+        </StackPanel>
+      </DockPanel>
+
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,16,0,0">
+        <TextBox Width="360" Style="{StaticResource InputTextGoiY}" Tag="Tìm theo tên, tài khoản…"
+                 Text="{Binding TuKhoa, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocThanhVien" Content="{Binding NhanTatCa}"
+                     IsChecked="{Binding LocTatCa, Mode=OneWay}"
+                     Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocThanhVien.TatCa}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocThanhVien" Content="{Binding NhanHopLe}"
+                     IsChecked="{Binding LocHopLe, Mode=OneWay}"
+                     Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocThanhVien.HopLe}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocThanhVien" Content="{Binding NhanChuaCoAnh}"
+                     IsChecked="{Binding LocChuaCoAnh, Mode=OneWay}"
+                     Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocThanhVien.ChuaCoAnh}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocThanhVien" Content="{Binding NhanNgung}"
+                     IsChecked="{Binding LocNgung, Mode=OneWay}"
+                     Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocThanhVien.NgungNhanDien}"/>
+        <RadioButton Style="{StaticResource ChipFilter}" GroupName="LocThanhVien" Content="{Binding NhanBiKhoa}"
+                     IsChecked="{Binding LocBiKhoa, Mode=OneWay}"
+                     Command="{Binding ChonLocCommand}" CommandParameter="{x:Static vm:BoLocThanhVien.BiKhoa}"/>
+      </StackPanel>
+
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding Loi}" Style="{StaticResource TextSub}"
+                 Foreground="{StaticResource BrushDanger}" Margin="0,12,0,0"/>
+
+      <Grid Margin="0,16,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource TableCard}" VerticalAlignment="Top">
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" Height="44" Margin="20,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="56"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="140"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="210"/>
+                <ColumnDefinition Width="130"/>
+                <ColumnDefinition Width="48"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Grid.Column="0" Text="STT" Style="{StaticResource TableHeaderText}"/>
+              <TextBlock Grid.Column="1" Text="THÀNH VIÊN" Style="{StaticResource TableHeaderText}"/>
+              <TextBlock Grid.Column="2" Text="TÀI KHOẢN" Style="{StaticResource TableHeaderText}"/>
+              <TextBlock Grid.Column="3" Text="VAI TRÒ" Style="{StaticResource TableHeaderText}"/>
+              <TextBlock Grid.Column="4" Text="KHUÔN MẶT" Style="{StaticResource TableHeaderText}"/>
+              <TextBlock Grid.Column="5" Text="LẦN NHẬN DIỆN" Style="{StaticResource TableHeaderText}"/>
+            </Grid>
+
+            <DockPanel DockPanel.Dock="Bottom" Margin="20,12">
+              <TextBlock DockPanel.Dock="Right" Text="Trang 1 / 1" Style="{StaticResource StatusBarText}"/>
+              <TextBlock Text="{Binding ChanTrai}" Style="{StaticResource StatusBarText}"/>
+            </DockPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel>
+                <Border Style="{StaticResource TableRow}" Visibility="{Binding BangTrong, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="{Binding DongTrong}" Style="{StaticResource TableCellMuted}"/>
+                </Border>
+                <ItemsControl ItemsSource="{Binding DongHienThi}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ThanhVienDongViewModel}">
+                      <pages:ThanhVienDongView/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+
+        <pages:ChiTietThanhVienView Grid.Column="1" Width="400" Margin="20,0,0,0" VerticalAlignment="Top"
+                                    Visibility="{Binding CoChon, Converter={StaticResource BoolToVisibility}}"/>
+      </Grid>
+    </DockPanel>
+
+    <!-- TV21: hop Them / Sua thanh vien -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoHop, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <pages:HopThanhVienView DataContext="{Binding Hop}" Margin="0,24"/>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- TV31-TV35: hop dang ky anh khuon mat -->
+    <Grid Margin="-32,-28" Visibility="{Binding CoDangKyAnh, Converter={StaticResource BoolToVisibility}}">
+      <Border Style="{StaticResource OverlayDim}"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <pages:HopDangKyAnhView DataContext="{Binding DangKyAnh}" Margin="0,24"/>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- TV16/17, TV23, TV44, TV45 va toast -->
+    <pages:HopXacNhanThanhVienView/>
+  </Grid>
+</UserControl>
