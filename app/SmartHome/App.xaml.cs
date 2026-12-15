@@ -216,7 +216,11 @@ public partial class App : Application
         services.AddHostedService(sp => sp.GetRequiredService<MqttService>());
         services.AddSingleton(sp => new DieuPhoiCauHinh(
             TimeSpan.FromMilliseconds(sp.GetRequiredService<IOptions<CauHinhMqtt>>().Value.ChoPhanHoiMs),
-            TimeSpan.FromSeconds(sp.GetRequiredService<IOptions<CauHinhNhanDien>>().Value.ChoGiay)));
+            () =>
+            {
+                var nd = sp.GetRequiredService<IOptions<CauHinhNhanDien>>().Value;
+                return TimeSpan.FromSeconds(nd.ChoGiay);
+            }));
         services.AddSingleton<INhatKyLenhService, NhatKyLenhService>();
         services.AddSingleton<ILichSuService, LichSuService>();
         services.AddSingleton<IDieuPhoiService, DieuPhoiService>();

@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Microsoft.Extensions.Options;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -33,7 +34,8 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
     private readonly IRaVaoService _raVao;
     private readonly IDieuPhoiService _dieuPhoi;
     private readonly IMqttService _mqtt;
-    private readonly TimeSpan _choMoLai;
+    private readonly IOptions<CauHinhNhanDien> _nhanDienCauHinh;
+    private TimeSpan _choMoLai => TimeSpan.FromSeconds(_nhanDienCauHinh.Value.ChoGiay);
     private DateTime _lucKetQua;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _dongHo;
@@ -49,7 +51,7 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
         _raVao = raVao;
         _dieuPhoi = cua.DieuPhoi;
         _mqtt = cua.Mqtt;
-        _choMoLai = TimeSpan.FromSeconds(cua.NhanDien.Value.ChoGiay);
+        _nhanDienCauHinh = cua.NhanDien;
         _dispatcher = Application.Current.Dispatcher;
         _ve = new VeKhungHinh(_dispatcher, anh => Hinh = anh);
         _camera.CoKhungHienThi += KhiCoKhung;

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using OpenCvSharp;
@@ -27,7 +28,7 @@ public sealed class PhatHienMatService : IPhatHienMatService, IDisposable
     private bool _daDong;
     private byte[] _pixelNho = [];
 
-    public PhatHienMatService(ILogger<PhatHienMatService> logger)
+    public PhatHienMatService(IOptions<CauHinhNhanDien> nhanDien, ILogger<PhatHienMatService> logger)
     {
         _logger = logger;
         string duongDan = Path.Combine(KiemTraModel.ThuMuc, "det_500m.onnx");
@@ -35,7 +36,8 @@ public sealed class PhatHienMatService : IPhatHienMatService, IDisposable
 
         try
         {
-            _phien = new InferenceSession(duongDan);
+            using var tuyChon = TuyChonOnnx.Tao(nhanDien.Value.SoLuong);
+            _phien = new InferenceSession(duongDan, tuyChon);
             _tenVao = _phien.InputMetadata.Keys.First();
             _logger.LogInformation("Đã nạp model tìm mặt {Model}", "det_500m.onnx");
         }

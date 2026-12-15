@@ -95,6 +95,7 @@ public sealed class NhanDienService : INhanDienService, IHostedService
             .MaxBy(m => m.Rong * m.Cao);
 
         float[]? embedding = matChinh != null && _embedding.SanSang ? _embedding.Lay(khung, matChinh) : null;
+        _theoDoi.SoKhungLienTiep = _cauHinh.SoKhungLienTiep;
         var soKhop = embedding is null ? null : SoKhop.TimNguoiGiongNhat(embedding, _khuonMat.CacMau, _cauHinh.Nguong);
         var trangThai = _theoDoi.CapNhat(soKhop);
         GhiLogKhiDoiTrangThai(trangThai, soKhop);

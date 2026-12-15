@@ -19,7 +19,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
     private readonly IRaVaoService _raVao;
     private readonly ILogger<DieuPhoiService> _logger;
     private readonly TimeSpan _choPhanHoi;
-    private readonly TimeSpan _choGiuaHaiLan;
+    private readonly Func<TimeSpan> _choGiuaHaiLan;
     private readonly SemaphoreSlim _motLenh = new(1, 1);
     private readonly Stopwatch _dongHo = Stopwatch.StartNew();
     private TimeSpan? _lanMoBangMat;
@@ -65,7 +65,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
 
     private async Task<PhanHoiMoCua> XuLyAsync(YeuCauMoCua yeuCau, NhatKyLenh dong, CancellationToken ct)
     {
-        bool trongCho = _lanMoBangMat is { } lan && _dongHo.Elapsed - lan < _choGiuaHaiLan;
+        bool trongCho = _lanMoBangMat is { } lan && _dongHo.Elapsed - lan < _choGiuaHaiLan();
         var chan = QuyTacMoCua.KiemTraTruocKhiGui(yeuCau, trongCho, _mqtt.DaKetNoi && _mqtt.Esp32Online);
         if (chan is { } kq)
         {
@@ -168,4 +168,4 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
 }
 
 // Thoi gian lay tu CauHinhMqtt.ChoPhanHoiMs va CauHinhNhanDien.ChoGiay (dang ky trong App.xaml.cs)
-public sealed record DieuPhoiCauHinh(TimeSpan ChoPhanHoi, TimeSpan ChoGiuaHaiLan);
+public sealed record DieuPhoiCauHinh(TimeSpan ChoPhanHoi, Func<TimeSpan> ChoGiuaHaiLan);

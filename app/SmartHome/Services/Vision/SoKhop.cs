@@ -27,6 +27,19 @@ public static class SoKhop
         for (int i = 0; i < v.Length; i++) v[i] /= chia;
     }
 
+    // Mau cua nguoi KHAC (khong tinh boQuaId) giong anh nay tu nguong tro len; khong co thi null
+    public static MauKhuonMat? TimTrung(float[] e, IReadOnlyList<MauKhuonMat> mau, int boQuaId, double nguong)
+    {
+        MauKhuonMat? tot = null;
+        float diemTot = float.MinValue;
+        foreach (var m in mau.Where(m => m.NguoiDungId != boQuaId))
+        {
+            float diem = DoGiong(e, m.Embedding);
+            if (diem > diemTot) (tot, diemTot) = (m, diem);
+        }
+        return tot is not null && diemTot >= nguong ? tot : null;
+    }
+
     // Lay mau giong nhat (mot nguoi co nhieu mau thi lay mau cao nhat). Duoi nguong van tra ten
     // nguoi gan nhat de ghi log, nhung Khop = false. Khong co mau nao: NguoiDungId = null.
     public static KetQuaSoKhop TimNguoiGiongNhat(float[] e, IReadOnlyList<MauKhuonMat> mau, double nguong)

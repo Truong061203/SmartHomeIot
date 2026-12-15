@@ -4,6 +4,8 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using SmartHome.Services.Vision;
 using SmartHome.Models;
 using SmartHome.Services.Interfaces;
 using SmartHome.ViewModels.Base;
@@ -31,16 +33,18 @@ public sealed partial class DangKyAnhViewModel : ViewModelBase
 {
 
     private readonly ThanhVien _thanhVien;
+    private readonly IOptions<CauHinhNhanDien> _nhanDien;
     private readonly IKhuonMatService _khuonMat;
     private readonly IDialogService _dialog;
     private readonly List<AnhMatDangKy> _cacAnh = [];
 
     public DangKyAnhViewModel(ThanhVien thanhVien, IKhuonMatService khuonMat, IDialogService dialog,
-        NguonXemTruoc nguonXemTruoc, ILogger<DangKyAnhViewModel> logger)
+        NguonXemTruoc nguonXemTruoc, IOptions<CauHinhNhanDien> nhanDien, ILogger<DangKyAnhViewModel> logger)
         : base(logger)
     {
         _thanhVien = thanhVien;
         _khuonMat = khuonMat;
+        _nhanDien = nhanDien;
         _dialog = dialog;
         _danhSach = nguonXemTruoc.DanhSach;
         _cameraChinh = nguonXemTruoc.CameraChinh;
@@ -118,6 +122,11 @@ public sealed partial class DangKyAnhViewModel : ViewModelBase
         if (ketQua.Anh is null)
         {
             Loi = LyDo(ketQua.KetQua);
+            return;
+        }
+        if (SoKhop.TimTrung(ketQua.Anh.Embedding, _khuonMat.CacMau, _thanhVien.Id, _nhanDien.Value.NguongTrungAnh) is { } trung)
+        {
+            Loi = $"Khuôn mặt này giống {trung.HoTen} đã đăng ký. Không dùng một mặt cho hai tài khoản.";
             return;
         }
         CacO[0].Anh = TaoAnhNho(ketQua.Anh);

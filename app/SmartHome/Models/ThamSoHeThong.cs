@@ -21,6 +21,8 @@ public sealed class ThamSoHeThong
         SoKhungLienTiep = nd.SoKhungLienTiep,
         MatNhoNhatPx = nd.MatNhoNhatPx,
         NghiGiay = nd.ChoGiay,
+        SoLuong = nd.SoLuong,
+        ChanTrung = nd.NguongTrungAnh,
         FpsNhanDien = (int)Math.Round(cam.FpsNhanDien),
     };
 
@@ -31,6 +33,8 @@ public sealed class ThamSoHeThong
         nd.SoKhungLienTiep = SoKhungLienTiep;
         nd.MatNhoNhatPx = MatNhoNhatPx;
         nd.ChoGiay = NghiGiay;
+        nd.SoLuong = SoLuong;
+        nd.NguongTrungAnh = ChanTrung;
         cam.FpsNhanDien = FpsNhanDien;
     }
 }

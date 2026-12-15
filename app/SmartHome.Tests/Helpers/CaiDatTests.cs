@@ -44,3 +44,26 @@ public class CaiDatTests
         Assert.Equal(8, cam.FpsNhanDien);
     }
 }
+
+public class TrungMatTests
+{
+    private static SmartHome.Models.MauKhuonMat Mau(int id, params float[] e) => new(id, "u" + id, true, e, "Người " + id);
+
+    [Fact]
+    public void TimTrung_BoQuaChinhMinh_VaChiBatKhiDuNguong()
+    {
+        var mau = new[] { Mau(1, 1, 0), Mau(2, 0, 1) };
+        Assert.Null(SmartHome.Services.Vision.SoKhop.TimTrung([1, 0], mau, 1, 0.75));
+        Assert.Equal(2, SmartHome.Services.Vision.SoKhop.TimTrung([0, 1], mau, 1, 0.75)!.NguoiDungId);
+        Assert.Null(SmartHome.Services.Vision.SoKhop.TimTrung([1, 0], mau, 3, 1.5));
+    }
+
+    [Fact]
+    public void TheoDoi_DoiSoKhungKhiDangChay()
+    {
+        var td = new SmartHome.Services.Vision.TheoDoiNhanDien(3, 10);
+        var khop = new SmartHome.Models.KetQuaSoKhop(1, "a", 0.9f, true);
+        td.SoKhungLienTiep = 1;
+        Assert.Equal(SmartHome.Models.TrangThaiNhanDien.NhanRa, td.CapNhat(khop));
+    }
+}

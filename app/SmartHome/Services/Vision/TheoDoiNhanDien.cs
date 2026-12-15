@@ -6,6 +6,9 @@ namespace SmartHome.Services.Vision;
 // khong khop ai du soKhungNguoiLa khung -> NguoiLa. Mat mat hoac doi nguoi thi dem lai.
 public sealed class TheoDoiNhanDien(int soKhungLienTiep, int soKhungNguoiLa)
 {
+    // Doi duoc khi dang chay (man Cai dat)
+    public int SoKhungLienTiep { get; set; } = soKhungLienTiep;
+
     private int? _nguoiDangXet;
     private int _demKhop;
     private int _demNguoiLa;
@@ -23,7 +26,7 @@ public sealed class TheoDoiNhanDien(int soKhungLienTiep, int soKhungNguoiLa)
             _demNguoiLa = 0;
             _demKhop = _nguoiDangXet == id ? _demKhop + 1 : 1;
             _nguoiDangXet = id;
-            return _demKhop >= soKhungLienTiep ? TrangThaiNhanDien.NhanRa : TrangThaiNhanDien.DangXet;
+            return _demKhop >= SoKhungLienTiep ? TrangThaiNhanDien.NhanRa : TrangThaiNhanDien.DangXet;
         }
         _nguoiDangXet = null;
         _demKhop = 0;
