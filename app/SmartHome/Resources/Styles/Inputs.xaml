@@ -205,4 +205,23 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Nhu MatKhauAnNho / MatKhauHienNho nhung giu chieu cao cua o Compact trong hop Them thanh vien -->
+    <Style x:Key="MatKhauAnCompact" TargetType="PasswordBox" BasedOn="{StaticResource InputPasswordCompact}">
+        <Setter Property="Padding" Value="12,0,44,0"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HienMatKhau}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="MatKhauHienCompact" TargetType="TextBox" BasedOn="{StaticResource InputTextCompact}">
+        <Setter Property="Padding" Value="12,0,44,0"/>
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding HienMatKhau}" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
 </ResourceDictionary>

@@ -39,6 +39,7 @@ public sealed partial class ThanhVienViewModel
         await TaiLaiAsync();
         var moi = _tatCa.FirstOrDefault(d => d.ThanhVien.Id == ketQua.Id);
         if (moi != null && DongHienThi.Contains(moi)) DangChon = moi;
+        if (ketQua.MoDangKyAnh && moi != null) MoDangKyAnh(moi);
     }
 
     // Hop Sua bam Chup / Chon anh: mo hop dang ky anh de len tren, hop Sua van giu nguyen

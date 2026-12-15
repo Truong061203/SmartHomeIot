@@ -9,8 +9,9 @@ namespace SmartHome.ViewModels;
 // Khung chinh: menu trai theo nhom, bam muc nao thi vung phai hien trang do.
 // Cac ham tao trang trong menu, gom lai de constructor gon
 public sealed record CacTrangShell(
-    Func<CameraViewModel> Camera, Func<ThanhVienViewModel> ThanhVien,
-    Func<ThietBiCuaViewModel> ThietBiCua, Func<LichSuViewModel> LichSu, Func<CaiDatViewModel> CaiDat);
+    Func<CameraViewModel> Camera, Func<TongQuanViewModel> TongQuan, Func<ThanhVienViewModel> ThanhVien,
+    Func<ThietBiCuaViewModel> ThietBiCua, Func<LichSuViewModel> LichSu, Func<CaiDatViewModel> CaiDat,
+    Func<KetNoiViewModel> KetNoi);
 
 public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
@@ -53,6 +54,13 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         }
         (TrangHienTai as IDisposable)?.Dispose();
         TrangHienTai = muc.TaoTrang();
+        if (TrangHienTai is TongQuanViewModel tq) tq.DiDen = DiDenMuc;
+    }
+
+    // Lien ket tren Tong quan ("Lich su", "Thiet bi & Cua"); khong co muc thi bo qua (vai tro khong thay)
+    private void DiDenMuc(string ten)
+    {
+        if (CacNhom.SelectMany(n => n.Muc).FirstOrDefault(m => m.Ten == ten) is { } muc) Chon(muc);
     }
 
     // App nghe IPhienDangNhap.ThayDoi de dong Shell, mo lai cua so dang nhap
@@ -85,12 +93,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         (string Nhom, string Ma, MucMenu Muc)[] tatCa =
         [
             ("NHẬN DIỆN", MaTrang.Camera, new MucMenu("Camera", trang.Camera)),
-            ("GIÁM SÁT", MaTrang.TongQuan, ChuaLam("Tổng quan")),
+            ("GIÁM SÁT", MaTrang.TongQuan, new MucMenu("Tổng quan", trang.TongQuan)),
             ("GIÁM SÁT", MaTrang.ThietBiCua, new MucMenu("Thiết bị & Cửa", trang.ThietBiCua)),
             ("NHẬN DIỆN", MaTrang.ThanhVien, new MucMenu("Thành viên", trang.ThanhVien)),
             ("NHẬN DIỆN", MaTrang.GiongNoi, ChuaLam("Giọng nói")),
             ("DỮ LIỆU", MaTrang.LichSu, new MucMenu("Lịch sử", trang.LichSu)),
-            ("HỆ THỐNG", MaTrang.KetNoi, ChuaLam("Kết nối")),
+            ("HỆ THỐNG", MaTrang.KetNoi, new MucMenu("Kết nối", trang.KetNoi)),
             ("HỆ THỐNG", MaTrang.CaiDat, new MucMenu("Cài đặt", trang.CaiDat)),
         ];
         string[] thuTuNhom = ["GIÁM SÁT", "NHẬN DIỆN", "DỮ LIỆU", "HỆ THỐNG"];

@@ -1,0 +1,102 @@
+<UserControl x:Class="SmartHome.Views.Pages.KetNoiPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:helpers="clr-namespace:SmartHome.Helpers"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:KetNoiViewModel}"
+             d:DesignWidth="1600" d:DesignHeight="1000">
+  <!-- Chua co artboard thiet ke: dung cung mau voi man Cai dat (dong ten + mo ta, ben phai gia tri/nut) -->
+  <UserControl.Resources>
+    <Style x:Key="DotOk" TargetType="Ellipse" BasedOn="{StaticResource StatusDot}">
+      <Setter Property="Fill" Value="{StaticResource BrushDanger}"/>
+    </Style>
+    <Style x:Key="DotMqttKn" TargetType="Ellipse" BasedOn="{StaticResource DotOk}">
+      <Style.Triggers><DataTrigger Binding="{Binding MqttOk}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+    </Style>
+    <Style x:Key="DotEspKn" TargetType="Ellipse" BasedOn="{StaticResource DotOk}">
+      <Style.Triggers><DataTrigger Binding="{Binding EspOk}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+    </Style>
+    <Style x:Key="DotBlynkKn" TargetType="Ellipse" BasedOn="{StaticResource StatusDot}">
+      <Setter Property="Fill" Value="{StaticResource BrushStatusOff}"/>
+      <Style.Triggers><DataTrigger Binding="{Binding BlynkOk}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,22">
+      <TextBlock Text="Kết nối" Style="{StaticResource TextPageTitle}"/>
+      <TextBlock Text="Chỉ Admin được xem và sửa · MQTT, ESP32 và Blynk" Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+    </StackPanel>
+    <Border Style="{StaticResource CardPanel}" Padding="0" VerticalAlignment="Top">
+      <StackPanel Margin="28,6,28,8">
+        <Border Style="{StaticResource DongCaiDat}">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Text="MQTT broker" Style="{StaticResource TenDong}"/>
+              <TextBlock Text="{Binding Broker}" Style="{StaticResource MoTaDong}"/>
+            </StackPanel>
+            <Border Grid.Column="1" Style="{StaticResource ChipNeutral}" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Style="{StaticResource DotMqttKn}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding MqttChu}" Style="{StaticResource TextBody}" FontWeight="Bold" FontSize="14"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource DongCaiDat}">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Text="ESP32" Style="{StaticResource TenDong}"/>
+              <TextBlock Text="Trạng thái bo mạch qua MQTT (Last Will)" Style="{StaticResource MoTaDong}"/>
+            </StackPanel>
+            <Border Grid.Column="1" Style="{StaticResource ChipNeutral}" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Style="{StaticResource DotEspKn}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding EspChu}" Style="{StaticResource TextBody}" FontWeight="Bold" FontSize="14"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource DongCaiDat}">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Text="Blynk" Style="{StaticResource TenDong}"/>
+              <TextBlock Text="{Binding BlynkMoTa}" Style="{StaticResource MoTaDong}"/>
+            </StackPanel>
+            <Border Grid.Column="1" Style="{StaticResource ChipNeutral}" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Style="{StaticResource DotBlynkKn}" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding BlynkChu}" Style="{StaticResource TextBody}" FontWeight="Bold" FontSize="14"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+        <Border Style="{StaticResource DongCaiDat}" BorderThickness="0">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Text="Token Blynk" Style="{StaticResource TenDong}"/>
+              <TextBlock Text="{Binding KetQuaKiemTra}" Style="{StaticResource MoTaDong}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <PasswordBox Style="{StaticResource InputPassword}" Height="42" FontSize="15" Width="320" Margin="0,0,12,0"
+                           helpers:MatKhauBinding.MatKhau="{Binding Token}"/>
+              <Button Content="Kiểm tra" Style="{StaticResource ButtonCompactSecondary}" Padding="20,0"
+                      Command="{Binding KiemTraCommand}"/>
+              <Button Content="Lưu" Style="{StaticResource ButtonCompact}" Padding="26,0" Margin="10,0,0,0"
+                      Command="{Binding LuuCommand}"/>
+              <Button Content="Xóa" Style="{StaticResource ButtonCompactDanger}" Padding="20,0" Margin="10,0,0,0"
+                      Command="{Binding XoaCommand}"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+  </DockPanel>
+</UserControl>

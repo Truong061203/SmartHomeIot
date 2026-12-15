@@ -119,7 +119,7 @@ public sealed partial class CaiDatViewModel : ViewModelBase
     {
         if (HopPin != null) return;
         var hop = _taoDoiPin();
-        hop.Dong += (_, _) => HopPin = null;
+        hop.Dong += (_, _) => { HopPin = null; hop.Dispose(); };
         HopPin = hop;
     }
 }

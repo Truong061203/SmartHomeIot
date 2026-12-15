@@ -30,6 +30,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     private readonly ConcurrentDictionary<ThietBi, bool> _thietBi = new();
     private volatile bool _quatKhoaGas;
     private long _tinMoiTruongCuoi;
+    private volatile MoiTruong? _moiTruong;
     private Timer? _canhGac;
     private static readonly TimeSpan HanImLang = TimeSpan.FromSeconds(12);
 
@@ -46,6 +47,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     public bool Esp32Online => _esp32Online;
 
     public bool QuatBiKhoaGas => _quatKhoaGas;
+    public MoiTruong? MoiTruongCuoi => _moiTruong;
     public TrangThaiCua Cua => _cua;
     public bool? TrangThaiThietBi(ThietBi thietBi) => _thietBi.TryGetValue(thietBi, out bool bat) ? bat : null;
 
@@ -92,6 +94,9 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
                 .Build();
             var kq = await _client.PublishAsync(tin, ct);
+            // PIN khong duoc ghi vao log
+            _logger.LogInformation("MQTT gửi {Topic}: {Payload} ({KetQua})", topic,
+                topic == MqttPayload.TopicPinSet ? "(đã ẩn)" : payload, kq.IsSuccess ? "đã gửi" : "lỗi");
             return kq.IsSuccess;
         }
         catch (Exception ex) when (ex is MQTTnet.Exceptions.MqttCommunicationException or InvalidOperationException)
@@ -200,6 +205,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 TrangThaiDoi?.Invoke(this, EventArgs.Empty);
                 break;
             case MqttPayload.TopicCuaKetQua:
+                _logger.LogInformation("MQTT nhận {Topic}: {Payload}", topic, payload);
                 DocKetQuaCua(payload);
                 break;
             case MqttPayload.TopicPinKetQua:
@@ -211,6 +217,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 {
                     Interlocked.Exchange(ref _tinMoiTruongCuoi, Stopwatch.GetTimestamp());
                     DoiEsp32(true);
+                    if (MqttPayload.DocMoiTruong(payload, DateTime.Now) is { } mt) _moiTruong = mt;
                 }
                 DocMoiTruong(payload);
                 break;

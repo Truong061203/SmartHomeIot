@@ -7,6 +7,9 @@ namespace SmartHome.Services.Vision;
 // Liet ke webcam qua DirectShow, cung thu tu ma OpenCV (DSHOW) dung de mo theo so.
 internal static class DirectShowWebcam
 {
+    // Liet ke thiet bi va mo VideoCapture (cung dung DirectShow) khong duoc chay chong nhau tren nhieu thread
+    internal static readonly object Khoa = new();
+
     public static List<WebcamTimThay> LietKe()
     {
         var ketQua = new List<WebcamTimThay>();
@@ -36,6 +39,11 @@ internal static class DirectShowWebcam
 
     // xuLy tra true de dung duyet
     private static void DuyetMoniker(Func<IMoniker, int, bool> xuLy)
+    {
+        lock (Khoa) DuyetMonikerTrongKhoa(xuLy);
+    }
+
+    private static void DuyetMonikerTrongKhoa(Func<IMoniker, int, bool> xuLy)
     {
         var kieu = Type.GetTypeFromCLSID(DirectShowGuid.SystemDeviceEnum, throwOnError: true)!;
         var lietKe = (ICreateDevEnum)Activator.CreateInstance(kieu)!;

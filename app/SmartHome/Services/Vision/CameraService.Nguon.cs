@@ -69,13 +69,12 @@ public sealed partial class CameraService
             return;
         }
         // DirectShow mo webcam tren Windows nhanh hon cach mac dinh
-        using var camera = new VideoCapture(chiSo.Value, VideoCaptureAPIs.DSHOW);
-        if (!camera.IsOpened())
+        using var camera = MoWebcam(chiSo.Value);
+        if (camera is null)
         {
             BaoMatHinh("không mở được webcam");
             return;
         }
-        DatDinhDang(camera);
         using var khung = new Mat();
         var kiemTra = new KiemTraWebcamConCam(_nguon.DuongDanThietBi);
         DocCacKhung(khung, () =>
@@ -84,6 +83,22 @@ public sealed partial class CameraService
             if (!kiemTra.ConCam()) return KetQuaDoc.MatThietBi;
             return camera.Read(khung) && !khung.Empty() ? KetQuaDoc.CoKhung : KetQuaDoc.Hong;
         }, camera.Fps, nhanDien, token);
+    }
+
+    // Khoa chung voi liet ke DirectShow: mo webcam dong thoi voi Do lai camera tung lam app sap
+    private VideoCapture? MoWebcam(int chiSo)
+    {
+        lock (DirectShowWebcam.Khoa)
+        {
+            var camera = new VideoCapture(chiSo, VideoCaptureAPIs.DSHOW);
+            if (!camera.IsOpened())
+            {
+                camera.Dispose();
+                return null;
+            }
+            DatDinhDang(camera);
+            return camera;
+        }
     }
 
     // Windows danh so lai webcam khi cam/rut: co dinh danh thiet bi thi tim lai so thu tu moi lan mo

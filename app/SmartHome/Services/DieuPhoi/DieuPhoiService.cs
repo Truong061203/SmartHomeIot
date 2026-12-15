@@ -48,7 +48,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
         {
             var dong = new NhatKyLenh
             {
-                MaLenh = maLenh, ThoiGianGui = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId,
+                MaLenh = maLenh, ThoiGianGui = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId > 0 ? yeuCau.NguoiDungId : null,
                 Nguon = yeuCau.Nguon, ThietBi = ThietBi.Cua, Lenh = "OPEN",
             };
             var phanHoi = await XuLyAsync(yeuCau, dong, ct);
@@ -161,7 +161,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
         if (kq is null) return null;
         return new LogRaVao
         {
-            ThoiGian = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId, KetQua = kq.Value,
+            ThoiGian = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId > 0 ? yeuCau.NguoiDungId : null, KetQua = kq.Value,
             DoGiong = yeuCau.DoGiong, CachMo = QuyTacMoCua.CachMoTheoNguon(yeuCau.Nguon),
         };
     }

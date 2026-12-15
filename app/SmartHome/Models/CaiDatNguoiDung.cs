@@ -7,4 +7,7 @@ public sealed class CaiDatNguoiDung
 
     // null = chua chinh lan nao, dung appsettings.json
     public ThamSoHeThong? ThamSo { get; set; }
+
+    // Token Blynk ma hoa DPAPI (base64); null = chua nhap
+    public string? BlynkToken { get; set; }
 }

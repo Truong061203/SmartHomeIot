@@ -65,7 +65,21 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" Visibility="{Binding LaThem, Converter={StaticResource BoolToVisibility}}">
                   <TextBlock Text="Mật khẩu (≥ 8 ký tự)" Style="{StaticResource LabelO}"/>
-                  <PasswordBox Style="{StaticResource InputPasswordCompact}" helpers:MatKhauBinding.MatKhau="{Binding MatKhau}"/>
+                  <Grid>
+                    <PasswordBox Style="{StaticResource MatKhauAnCompact}" helpers:MatKhauBinding.MatKhau="{Binding MatKhau}"/>
+                    <TextBox Style="{StaticResource MatKhauHienCompact}" Text="{Binding MatKhau, UpdateSourceTrigger=PropertyChanged}"/>
+                    <ToggleButton Style="{StaticResource NutHienMatKhau}" IsChecked="{Binding HienMatKhau}"
+                                  HorizontalAlignment="Right" Margin="0,0,6,0">
+                      <Viewbox Width="20" Height="20">
+                        <Grid Width="24" Height="24">
+                          <Path Data="M1,12 C4,5 20,5 23,12 C20,19 4,19 1,12 Z M12,9 A3,3 0 1 1 11.99,9 Z"
+                                Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="2" StrokeLineJoin="Round"/>
+                          <Path Data="M3,3 L21,21" Style="{StaticResource GachCheoMat}"
+                                Stroke="{StaticResource BrushTextSecondary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Grid>
+                      </Viewbox>
+                    </ToggleButton>
+                  </Grid>
                 </StackPanel>
               </Grid>
               <TextBlock Text="Bỏ trống nếu chỉ dùng nhận diện khuôn mặt." Style="{StaticResource TextHint}" Margin="0,8,0,0"/>
@@ -98,7 +112,7 @@
                 <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Dùng 1 ảnh rõ mặt, nhìn thẳng. Chụp hoặc chọn lại sẽ thay ảnh cũ."
                              Style="{StaticResource TextSub}" FontSize="14" TextWrapping="Wrap"/>
-                  <TextBlock Text="Lưu thành viên xong mới đăng ký được ảnh." Style="{StaticResource TextHint}"
+                  <TextBlock Text="Bấm Chụp ảnh hoặc Chọn ảnh sẽ lưu thành viên rồi mở hộp đăng ký ảnh." Style="{StaticResource TextHint}"
                              FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"
                              Visibility="{Binding LaThem, Converter={StaticResource BoolToVisibility}}"/>
                   <StackPanel Orientation="Horizontal" Margin="0,12,0,0">

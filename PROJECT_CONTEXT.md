@@ -64,8 +64,8 @@ Trạng thái hiện tại và việc tiếp theo xem ở [CLAUDE.md mục 0](CL
 ### Khối 2. Nhận diện khuôn mặt
 
 - Webcam USB nối vào laptop. App C# nhận diện, kiểm tra quyền mở cửa rồi gửi yêu cầu qua bộ điều phối.
-- Khi phát hiện người lạ, app ghi cảnh báo kèm ảnh theo đặc tả.
-- Ảnh đăng ký lưu theo tên đăng nhập ở `data/faces/<tên đăng nhập>/`, ảnh người lạ ở `data/strangers/<ngày>/`.
+- Khi phát hiện người lạ, app ghi cảnh báo và lịch sử, không lưu ảnh người lạ.
+- Ảnh đăng ký lưu theo tên đăng nhập ở `data/faces/<tên đăng nhập>/`.
 
 ### Khối 3. Điều khiển bằng giọng nói
 

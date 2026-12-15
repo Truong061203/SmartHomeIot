@@ -17,6 +17,7 @@ using SmartHome.Models;
 using SmartHome.Services;
 using SmartHome.Services.Data;
 using SmartHome.Services.DieuPhoi;
+using SmartHome.Services.Blynk;
 using SmartHome.Services.Mqtt;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
@@ -214,6 +215,9 @@ public partial class App : Application
         services.AddSingleton<MqttService>();
         services.AddSingleton<IMqttService>(sp => sp.GetRequiredService<MqttService>());
         services.AddHostedService(sp => sp.GetRequiredService<MqttService>());
+        services.AddSingleton<BlynkService>();
+        services.AddSingleton<IBlynkService>(sp => sp.GetRequiredService<BlynkService>());
+        services.AddHostedService(sp => sp.GetRequiredService<BlynkService>());
         services.AddSingleton(sp => new DieuPhoiCauHinh(
             TimeSpan.FromMilliseconds(sp.GetRequiredService<IOptions<CauHinhMqtt>>().Value.ChoPhanHoiMs),
             () =>
@@ -233,9 +237,12 @@ public partial class App : Application
         services.AddTransient<ThietBiCuaDichVu>();
         services.AddTransient<Func<LichSuViewModel>>(sp => () => ActivatorUtilities.CreateInstance<LichSuViewModel>(sp));
         services.AddTransient(sp => new CacTrangShell(
-            sp.GetRequiredService<Func<CameraViewModel>>(), sp.GetRequiredService<Func<ThanhVienViewModel>>(),
+            sp.GetRequiredService<Func<CameraViewModel>>(), sp.GetRequiredService<Func<TongQuanViewModel>>(),
+            sp.GetRequiredService<Func<ThanhVienViewModel>>(),
             sp.GetRequiredService<Func<ThietBiCuaViewModel>>(), sp.GetRequiredService<Func<LichSuViewModel>>(),
-            sp.GetRequiredService<Func<CaiDatViewModel>>()));
+            sp.GetRequiredService<Func<CaiDatViewModel>>(), sp.GetRequiredService<Func<KetNoiViewModel>>()));
+        services.AddTransient<Func<TongQuanViewModel>>(sp => () => ActivatorUtilities.CreateInstance<TongQuanViewModel>(sp));
+        services.AddTransient<Func<KetNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<KetNoiViewModel>(sp));
         services.AddTransient<Func<CaiDatViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CaiDatViewModel>(sp));
         services.AddTransient<ThongTinDuLieu>();
         services.AddTransient<Func<DoiPinViewModel>>(sp => () => ActivatorUtilities.CreateInstance<DoiPinViewModel>(sp));

@@ -37,6 +37,27 @@ public static class MqttPayload
         .. GocThietBi.Keys.Select(t => TopicStateThietBi(t)!),
     ];
 
+    // {"t":28.5,"h":72,"gas":640,"gas_state":"AN_TOAN"}; null khi thieu truong hoac sai dang
+    public static MoiTruong? DocMoiTruong(string payload, DateTime luc)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(payload);
+            var g = json.RootElement;
+            if (g.ValueKind != JsonValueKind.Object
+                || !g.TryGetProperty("t", out var t) || !g.TryGetProperty("h", out var h)
+                || !g.TryGetProperty("gas", out var gas) || !g.TryGetProperty("gas_state", out var st)
+                || t.ValueKind != JsonValueKind.Number || h.ValueKind != JsonValueKind.Number
+                || gas.ValueKind != JsonValueKind.Number) return null;
+            string trangThai = (st.GetString() ?? "").Trim().Replace(' ', '_').ToUpperInvariant();
+            return new MoiTruong(t.GetDouble(), h.GetDouble(), gas.GetInt32(), trangThai, luc);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+
     // true khi gas_state la CANH_BAO hoac THONG_GIO (firmware bo qua lenh tat quat luc do); null khi payload hong
     public static bool? DocGasKhoaQuat(string payload)
     {

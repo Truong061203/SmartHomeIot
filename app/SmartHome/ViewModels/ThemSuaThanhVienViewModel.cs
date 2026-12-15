@@ -12,7 +12,7 @@ namespace SmartHome.ViewModels;
 public sealed record ThamSoHopThanhVien(ThanhVien? DangSua);
 
 // Noi dung toast sau khi luu; Id de chon lai dong vua them / sua
-public sealed record KetQuaHopThanhVien(int Id, string TieuDe, string Phu);
+public sealed record KetQuaHopThanhVien(int Id, string TieuDe, string Phu, bool MoDangKyAnh = false);
 
 public sealed record LuaChonVaiTro(VaiTro VaiTro, string Nhan)
 {
@@ -21,7 +21,7 @@ public sealed record LuaChonVaiTro(VaiTro VaiTro, string Nhan)
 }
 
 // Hop Them / Sua thanh vien (TV21, TV22), hoi bo thong tin dang nhap (TV24).
-// Anh khuon mat: chi Sua moi dang ky duoc (them moi chua co Id), nut mo hop dang ky anh.
+// Anh khuon mat: Them thi luu truoc roi tu mo hop dang ky anh (can Id).
 public sealed partial class ThemSuaThanhVienViewModel : ViewModelBase
 {
     private readonly ITaiKhoanService _taiKhoan;
@@ -56,8 +56,14 @@ public sealed partial class ThemSuaThanhVienViewModel : ViewModelBase
 
     public void LamMoiAnh() => OnPropertyChanged(nameof(AnhDaiDien));
 
-    [RelayCommand(CanExecute = nameof(LaSua))]
-    private void DangKyAnh() => YeuCauDangKyAnh?.Invoke(this, EventArgs.Empty);
+    // Sua: mo ngay hop dang ky anh. Them: luu thanh vien truoc, roi man danh sach tu mo hop dang ky anh
+    [RelayCommand]
+    private Task DangKyAnhAsync()
+    {
+        if (LaSua) YeuCauDangKyAnh?.Invoke(this, EventArgs.Empty);
+        else return LuuVaMoAnhAsync(true);
+        return Task.CompletedTask;
+    }
 
     public IReadOnlyList<LuaChonVaiTro> CacVaiTro { get; } =
     [
@@ -75,6 +81,7 @@ public sealed partial class ThemSuaThanhVienViewModel : ViewModelBase
     [ObservableProperty] private string _tenDangNhap = "";
     [ObservableProperty] private string _matKhau = "";
     [ObservableProperty] private bool _duocMoCua = true;
+    [ObservableProperty] private bool _hienMatKhau;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NoiDungHoiBo))]
@@ -106,15 +113,17 @@ public sealed partial class ThemSuaThanhVienViewModel : ViewModelBase
         : HoTen.Trim() != _dangSua.HoTen || VaiTroChon.VaiTro != _dangSua.VaiTro || DuocMoCua != _dangSua.DuocMoCua;
 
     [RelayCommand]
-    private Task LuuAsync() => ChayAsync(async () =>
+    private Task LuuAsync() => LuuVaMoAnhAsync(false);
+
+    private Task LuuVaMoAnhAsync(bool moAnh) => ChayAsync(async () =>
     {
-        var ketQua = _dangSua is null ? await ThemAsync() : await SuaAsync(_dangSua);
+        var ketQua = _dangSua is null ? await ThemAsync(moAnh) : await SuaAsync(_dangSua);
         if (ketQua is null) return;
         MatKhau = "";
         Dong?.Invoke(this, ketQua);
     }, "Không lưu được thành viên, chi tiết đã ghi vào file log.");
 
-    private async Task<KetQuaHopThanhVien?> ThemAsync()
+    private async Task<KetQuaHopThanhVien?> ThemAsync(bool moAnh)
     {
         string hoTen = HoTen.Trim();
         var tt = new ThongTinTaiKhoan(TenDangNhap.Trim().ToLowerInvariant(), MatKhau, hoTen, VaiTroChon.VaiTro, DuocMoCua);
@@ -124,7 +133,7 @@ public sealed partial class ThemSuaThanhVienViewModel : ViewModelBase
             Loi = ThongBaoLoi(loi, tt.TenDangNhap);
             return null;
         }
-        return new KetQuaHopThanhVien(kq.Id!.Value, $"Đã thêm {hoTen}", "Chưa có ảnh khuôn mặt, đăng ký ảnh để nhận diện.");
+        return new KetQuaHopThanhVien(kq.Id!.Value, $"Đã thêm {hoTen}", "Chưa có ảnh khuôn mặt, đăng ký ảnh để nhận diện.", moAnh);
     }
 
     private async Task<KetQuaHopThanhVien?> SuaAsync(ThanhVien cu)

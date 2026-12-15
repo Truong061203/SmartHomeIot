@@ -10,23 +10,6 @@
              d:DesignWidth="1600" d:DesignHeight="1000">
   <!-- Thiet ke: ST11/ST12 (tab Nhan dien), ST21 (Cua va lenh), ST22 (doi PIN), ST31 (Du lieu) -->
   <UserControl.Resources>
-    <Style x:Key="DongCaiDat" TargetType="Border">
-      <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
-      <Setter Property="BorderThickness" Value="0,0,0,1"/>
-      <Setter Property="Padding" Value="0,16"/>
-    </Style>
-    <Style x:Key="TenDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
-      <Setter Property="FontSize" Value="15"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-    </Style>
-    <Style x:Key="MoTaDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
-      <Setter Property="TextWrapping" Value="Wrap"/>
-      <Setter Property="LineHeight" Value="19.5"/>
-      <Setter Property="Margin" Value="0,3,0,0"/>
-    </Style>
-
     <DataTemplate x:Key="DongSoTpl" DataType="{x:Type vm:DongSoCaiDat}">
       <Border Style="{StaticResource DongCaiDat}">
         <Grid>
@@ -90,9 +73,9 @@
                     Visibility="{Binding CoFooter, Converter={StaticResource BoolToVisibility}}">
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <Button Content="Hoàn nguyên" Style="{StaticResource ButtonSecondary}" Height="44" Padding="20,0"
+                  <Button Content="Hoàn nguyên" Style="{StaticResource ButtonCompactSecondary}" Padding="20,0"
                           Command="{Binding HoanNguyenCommand}"/>
-                  <Button Content="Lưu" Style="{StaticResource ButtonPrimary}" Height="44" Padding="26,0" Margin="10,0,0,0"
+                  <Button Content="Lưu" Style="{StaticResource ButtonCompact}" Padding="26,0" Margin="10,0,0,0"
                           Command="{Binding LuuCommand}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -144,7 +127,7 @@
                       <Border Style="{StaticResource OGiaTri}" Margin="0,0,12,0">
                         <TextBlock Text="••••" Style="{StaticResource SoGiaTri}" HorizontalAlignment="Center" Margin="14,0"/>
                       </Border>
-                      <Button Content="Đổi PIN chung" Style="{StaticResource ButtonSecondary}" Height="44" Padding="20,0"
+                      <Button Content="Đổi PIN chung" Style="{StaticResource ButtonCompactSecondary}" Padding="20,0"
                               Command="{Binding MoDoiPinCommand}"/>
                     </StackPanel>
                   </Grid>
@@ -167,20 +150,6 @@
 
               <!-- ST31: Du lieu -->
               <StackPanel Visibility="{Binding TabDuLieu, Converter={StaticResource BoolToVisibility}}">
-                <Border Style="{StaticResource DongCaiDat}">
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-                      <TextBlock Text="Thư mục gốc dữ liệu" Style="{StaticResource TenDong}"/>
-                      <TextBlock Style="{StaticResource MoTaDong}" Text="Chứa ảnh thành viên và CSDL. Đổi thư mục khai báo ở appsettings.json (DuLieu:ThuMucGoc)."/>
-                    </StackPanel>
-                    <Border Grid.Column="1" Style="{StaticResource OGiaTri}" MinWidth="300" MaxWidth="560">
-                      <TextBlock Text="{Binding DuLieu.DuongDan}" FontSize="14" FontWeight="Medium" Margin="14,0"
-                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource TextBase}"
-                                 ToolTip="{Binding DuLieu.DuongDan}"/>
-                    </Border>
-                  </Grid>
-                </Border>
                 <Border Style="{StaticResource DongCaiDat}">
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

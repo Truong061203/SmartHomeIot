@@ -16,8 +16,11 @@
                 StrokeEndLineCap="Round" Data="M0,0 L12,12 M12,0 L0,12"/>
         </Button>
         <Border Style="{StaticResource Avatar}" Width="48" Height="48" CornerRadius="24">
+          <Grid>
           <TextBlock Text="{Binding DangChon.ChuCai}" Style="{StaticResource TextBase}" FontSize="18" FontWeight="Bold"
                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Ellipse Width="48" Height="48"><Ellipse.Fill><ImageBrush ImageSource="{Binding DangChon.AnhDaiDien}" Stretch="UniformToFill"/></Ellipse.Fill></Ellipse>
+        </Grid>
         </Border>
         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
           <TextBlock Text="{Binding DangChon.HoTen}" Style="{StaticResource TextBase}" FontSize="18" FontWeight="Bold"

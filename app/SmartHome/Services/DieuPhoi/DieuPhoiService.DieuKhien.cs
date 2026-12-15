@@ -15,7 +15,7 @@ public sealed partial class DieuPhoiService
         using var _ = LogContext.PushProperty("MaLenhHienThi", $" {{{maLenh}}}");
         var dong = new NhatKyLenh
         {
-            MaLenh = maLenh, ThoiGianGui = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId,
+            MaLenh = maLenh, ThoiGianGui = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId > 0 ? yeuCau.NguoiDungId : null,
             Nguon = yeuCau.Nguon, ThietBi = yeuCau.ThietBi, Lenh = QuyTacDieuKhien.Lenh(yeuCau.Bat),
         };
         var kq = QuyTacDieuKhien.KiemTra(yeuCau, _mqtt.DaKetNoi && _mqtt.Esp32Online, _mqtt.QuatBiKhoaGas);

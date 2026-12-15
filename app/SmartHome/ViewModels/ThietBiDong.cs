@@ -11,6 +11,8 @@ public sealed partial class ThietBiDong(ThietBi thietBi, string ten, string ghiC
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GhiChu))]
+    [NotifyPropertyChangedFor(nameof(ChuTrangThai))]
+    [NotifyPropertyChangedFor(nameof(Mau))]
     private bool? _bat;
 
     // Dong phu "Bat luc 19:40 · boi truong (app)"
@@ -37,6 +39,10 @@ public sealed partial class ThietBiDong(ThietBi thietBi, string ten, string ghiC
         : ghiChuCoDinh.Length > 0 ? (ThietBi == Models.ThietBi.Quat ? TenTrangThai + " · " : "") + ghiChuCoDinh
         : LenhGanNhat.Length > 0 ? LenhGanNhat
         : TenTrangThai;
+
+    // Nhan o man Tong quan: Bat (xanh) / Tat (xam)
+    public string ChuTrangThai => TenTrangThai;
+    public string Mau => Bat == true ? "xanh" : "xam";
 
     private string TenTrangThai => Bat switch { true => "Bật", false => "Tắt", _ => "Chưa rõ" };
 }

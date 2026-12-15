@@ -72,7 +72,7 @@ Bảng liệt kê **41 chức năng** trong 9 phân hệ, gồm phần kế th�
 | TB12 | Khởi động: tắt hết relay, cửa đóng | ESP32 | Có sẵn |
 | CD01 | Hiển thị camera, khung mặt, tên + độ giống | App | Mới |
 | CD02 | Nhận diện đúng + có quyền → mở cửa | App | Mới |
-| CD03 | Người lạ → từ chối, chụp ảnh, cảnh báo | App | Mới |
+| CD03 | Người lạ → từ chối, cảnh báo, ghi log (không lưu ảnh) | App | Mới |
 | CD04 | Chống giả mạo bằng ảnh (chớp mắt) | App | Mới, nếu kịp |
 | QL01 | Đăng nhập / đăng xuất | App | Mới |
 | QL02 | Quản lý tài khoản và vai trò | App | Mới |
@@ -123,16 +123,16 @@ V3.0 giữ các chức năng tại chỗ của V2.5, chuyển giao tiếp mạng
 2. Mặt được biến thành dãy số (embedding) và so với những người đã đăng ký; màn hình hiện tên + độ giống.
 3. **Người quen:** 3 khung hình liên tiếp cùng ra một người, đủ ngưỡng, có quyền mở cửa → gửi lệnh mở qua bộ điều phối → khung xanh "Chào Trường – Đã mở cửa". Sau đó nghỉ 10 s (cooldown).
 4. **Người quen nhưng không có quyền:** khung vàng "Không có quyền", ghi lịch sử, không mở.
-5. **Người lạ:** khung đỏ; không nhận ra liên tục quá 5 s → chụp ảnh, tạo cảnh báo "Người lạ trước cửa", ghi lịch sử kèm ảnh.
+5. **Người lạ:** khung đỏ; không nhận ra liên tục quá 5 s → tạo cảnh báo "Người lạ trước cửa", ghi lịch sử (không lưu ảnh người lạ).
 6. **Nếu kịp – chống ảnh giả:** yêu cầu chớp mắt trước khi mở; ảnh in hay ảnh trên điện thoại không chớp mắt nên bị từ chối.
 
 ### 4.3. Quản lý người dùng và khuôn mặt (QL01–QL05)
 
 - **Đăng nhập:** tên + mật khẩu (lưu dạng băm); app mở đúng các màn hình theo vai trò.
 - **Quản lý tài khoản (Admin):** thêm, sửa, khóa tài khoản; gán vai trò Admin / Thành viên / Khách.
-- **Đăng ký khuôn mặt (Admin):** chọn người → đứng trước webcam → app tự chụp 1–3 ảnh, tối thiểu 1 (nhìn thẳng, nghiêng trái, nghiêng phải) → lưu dãy số → tick "Được mở cửa". Ảnh lưu ở `data/faces/<tên đăng nhập>/01.jpg…03.jpg`, embedding lưu trong bảng `khuon_mat`. Ảnh người lạ lưu ở `data/strangers/<ngày>/`. Thư mục gốc `data/` đổi được trong Cài đặt. Tên đăng nhập không đổi được sau khi tạo vì là tên thư mục ảnh.
+- **Đăng ký khuôn mặt (Admin):** chọn người → đứng trước webcam → app tự chụp 1–3 ảnh, tối thiểu 1 (nhìn thẳng, nghiêng trái, nghiêng phải) → lưu dãy số → tick "Được mở cửa". Ảnh lưu ở `data/faces/<tên đăng nhập>/01.jpg…03.jpg`, embedding lưu trong bảng `khuon_mat`. Thư mục gốc `data/` đổi được trong Cài đặt. Tên đăng nhập không đổi được sau khi tạo vì là tên thư mục ảnh.
 - **Xóa / đăng ký lại:** khi đổi kiểu tóc, đeo kính, hoặc người không còn ở nhà.
-- **Cài đặt:** ngưỡng nhận diện, thời gian cooldown, thời gian chờ lệnh và PIN xác nhận mở cửa từ app. Admin cũng đặt được PIN mở cửa chung trên keypad của ESP32 (gửi qua MQTT, phải nhập lại PIN hiện tại hoặc Master PIN; Master PIN không đổi từ app). Mục kết nối cho phép bật/tắt, quét và đổi Wi-Fi của ESP32 qua USB. ESP32 lưu mạng đã kết nối và trạng thái Wi-Fi để lần sau khởi động dùng lại. App giữ token Blynk trên laptop. [Luồng cấu hình mạng](docs/firmware-v3-plan.md#9-cấu-hình-mạng-v30-và-demo)
+- **Cài đặt:** ngưỡng nhận diện, thời gian cooldown, thời gian chờ lệnh mở cửa. Mở cửa từ app hỏi lại mật khẩu tài khoản của người bấm, không có PIN xác nhận riêng. Admin cũng đặt được PIN mở cửa chung trên keypad của ESP32 (gửi qua MQTT, phải nhập lại PIN hiện tại hoặc Master PIN; Master PIN không đổi từ app). Mục kết nối cho phép bật/tắt, quét và đổi Wi-Fi của ESP32 qua USB. ESP32 lưu mạng đã kết nối và trạng thái Wi-Fi để lần sau khởi động dùng lại. App giữ token Blynk trên laptop. [Luồng cấu hình mạng](docs/firmware-v3-plan.md#9-cấu-hình-mạng-v30-và-demo)
 
 ### 4.4. Điều khiển và giám sát (DK01–DK03)
 
@@ -205,7 +205,7 @@ Danh sách màn hình theo bản thiết kế giao diện "SmartHome S0 – Thi�
 | 7 | Giọng nói | Nút mic giữ để nói, khung hội thoại, gợi ý câu lệnh | Admin, Thành viên | GN01, GN02, GN04 |
 | 8 | Lịch sử | Ra vào, Nhật ký lệnh, Cảnh báo, Cảm biến; lọc theo ngày, người | Admin (tất cả), Thành viên (của mình) | LS01–LS03, CB02 |
 | 9 | Kết nối | Trạng thái USB, Wi-Fi, MQTT, Blynk; bật/tắt, quét và đổi Wi-Fi ESP32 qua USB; địa chỉ broker; token Blynk | Admin | QL05 |
-| 10 | Cài đặt | Ngưỡng nhận diện, cooldown, thời gian chờ lệnh, PIN xác nhận, thư mục dữ liệu | Admin | QL05 |
+| 10 | Cài đặt | Ngưỡng nhận diện, cooldown, thời gian chờ lệnh, PIN mở cửa chung, thư mục dữ liệu | Admin | QL05 |
 | 11 | Kiosk | Màn hình toàn khung đặt ở cửa: camera và lời chào, không cần đăng nhập | Chạy trên laptop tại nhà | CD01–CD03 |
 
 Popup cảnh báo (CB01) hiện đè lên màn hình đang mở, bất kể đang ở màn hình nào.

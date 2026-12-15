@@ -21,6 +21,9 @@
     <DataTemplate DataType="{x:Type vm:CameraViewModel}">
       <pages:CameraPage/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TongQuanViewModel}">
+      <pages:TongQuanPage/>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ThanhVienViewModel}">
       <pages:ThanhVienPage/>
     </DataTemplate>
@@ -32,6 +35,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:CaiDatViewModel}">
       <pages:CaiDatPage/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:KetNoiViewModel}">
+      <pages:KetNoiPage/>
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChuaLamViewModel}">
       <pages:ChuaLamPage/>

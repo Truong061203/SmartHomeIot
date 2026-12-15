@@ -44,7 +44,7 @@ Mốc triển khai nội bộ xem ở mục 7. Ngày nộp báo cáo và ngày b
 | Camera |  Webcam USB cắm laptop |
 | Mạch |  Giữ breadboard đến S3; đầu S4 chuyển sang PCB đục lỗ (header cái, terminal vít, tụ lọc cho servo) |
 | Quản lý tiến độ |  Theo sprint S0 và A1–A5 ở mục 7 và Google Sheet "Ke_hoạch_Sprint_V3" |
-| Dữ liệu khuôn mặt |  Ảnh đăng ký lưu ở `data/faces/<tên đăng nhập>/01.jpg…03.jpg`, ảnh người lạ ở `data/strangers/<ngày>/`, CSDL ở `data/smarthome.db`. Embedding lưu trong SQLite. Thư mục gốc `data/` đổi được trong Cài đặt. Tên đăng nhập không đổi được sau khi tạo (màn Sửa thành viên khóa ô này) |
+| Dữ liệu khuôn mặt |  Ảnh đăng ký lưu ở `data/faces/<tên đăng nhập>/01.jpg…03.jpg`, CSDL ở `data/smarthome.db`. Embedding lưu trong SQLite. Không lưu ảnh người lạ (chốt 14/12). Thư mục gốc `data/` đổi được trong Cài đặt. Tên đăng nhập không đổi được sau khi tạo (màn Sửa thành viên khóa ô này) |
 
 Đã bỏ khỏi phạm vi: website, ESP32 thứ 2, mô hình ngôn ngữ, Telegram/email, PCB đặt in
 
@@ -83,7 +83,7 @@ Chốt 13/12/2026. Chi tiết từng việc (đầu vào, đầu ra, nghiệm th
 |---|---|---|
 | S0 | 08–12/12 | Nền tảng: thiết kế, bảng topic, thử V2.5 offline, khung app. Firmware S6b/S6c đã viết, chưa thử trên mạch. |
 | A1 | 13–14/12 | Khung app (Resources, SQLite, Đăng nhập cửa sổ riêng, Shell theo vai trò); webcam, tìm mặt bằng `det_500m.onnx`, embedding bằng `w600k_mbf.onnx` |
-| A2 | 15/12 | Màn Thành viên, đăng ký 1–3 ảnh/người, nhận diện 3 khung liên tiếp, người lạ chụp ảnh, màn Camera, ngưỡng sơ bộ |
+| A2 | 15/12 | Màn Thành viên, đăng ký 1–3 ảnh/người, nhận diện 3 khung liên tiếp, người lạ bị từ chối và cảnh báo, màn Camera, ngưỡng sơ bộ |
 | A3 | 16/12 | Thử firmware S6b/S6c trên mạch, MqttService, bộ điều phối, màn Cửa, mặt đến mở cửa |
 | A4 | 17/12 | Màn Thiết bị, giọng nói, cảnh báo và lịch sử, Blynk, Cài đặt (Wi-Fi qua USB, PIN chung). Chỉ làm nếu kịp: chống giả mạo, S6d, hàn PCB |
 | A5 | 18/12 | 10 kịch bản, FAR/FRR, đóng băng bản demo, báo cáo, slide, video |
@@ -97,7 +97,7 @@ Xem [kế hoạch triển khai](docs/firmware-v3-plan.md#5-thứ-tự-triển-kh
 - Lấy mặt lớn nhất; bỏ mặt nhỏ hơn \~80 px.
 - Mở cửa chỉ khi 3 khung hình liên tiếp cùng ra một người đủ ngưỡng + có quyền; cooldown \~10 s.
 - Payload lệnh kèm thời điểm gửi, ví dụ {"cmd":"OPEN","by":"Truong","ts":...}; ESP32 bỏ lệnh đến trễ.
-- Người lạ quá N lần → chụp ảnh, cảnh báo, ghi log.
+- Người lạ quá N lần → cảnh báo, ghi log (không lưu ảnh).
 - Chọn ngưỡng bằng thực nghiệm, vẽ FAR/FRR theo ngưỡng cho báo cáo.
 
 ## 9. Chỉ tiêu và kịch bản thực nghiệm

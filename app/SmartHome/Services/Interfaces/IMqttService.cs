@@ -18,6 +18,9 @@ public interface IMqttService
     // Gas dang Canh bao hoac Thong gio: firmware giu quat bat, khong nhan lenh tat
     bool QuatBiKhoaGas { get; }
 
+    // Ban tin home/moitruong moi nhat nhan truc tiep (khong tinh tin retained); null khi chua nhan
+    MoiTruong? MoiTruongCuoi { get; }
+
     // Gui mot tin; false khi chua noi broker hoac gui loi
     Task<bool> GuiAsync(string topic, string payload, CancellationToken ct = default);
 

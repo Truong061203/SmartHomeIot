@@ -53,12 +53,12 @@
       <Border Style="{StaticResource DialogFooter}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button Content="Huỷ" Style="{StaticResource ButtonSecondary}" Height="44" Padding="22,0"
+            <Button Content="Huỷ" Style="{StaticResource ButtonCompactSecondary}" Padding="20,0"
                     Command="{Binding HuyCommand}"/>
-            <Button Content="Đổi PIN" Style="{StaticResource ButtonPrimary}" Height="44" Padding="22,0" Margin="10,0,0,0"
+            <Button Content="Đổi PIN" Style="{StaticResource ButtonCompact}" Padding="22,0" Margin="10,0,0,0"
                     Command="{Binding DoiCommand}"/>
           </StackPanel>
-          <TextBlock Text="{Binding TrangThaiEsp32}" Style="{StaticResource TextSub}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding TrangThaiEsp32}" Style="{StaticResource TextSub}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
         </DockPanel>
       </Border>
     </StackPanel>

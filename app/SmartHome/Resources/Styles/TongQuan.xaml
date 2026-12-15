@@ -1,0 +1,87 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Huy hieu man Tong quan: Tag = xanh | vang | do, con lai la xam -->
+  <Style x:Key="HuyHieuTQ" TargetType="Border">
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="8,3"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Background" Value="{StaticResource BrushBadgeGrayBg}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="xanh">
+        <Setter Property="Background" Value="{StaticResource BrushBadgeGreenBg}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="vang">
+        <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="do">
+        <Setter Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="HuyHieuTQChu" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="xanh">
+        <Setter Property="Foreground" Value="{StaticResource BrushBadgeGreenText}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="vang">
+        <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="do">
+        <Setter Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <!-- The so lieu moi truong (TQ11): nhan, so lon, dong phu -->
+  <Style x:Key="SoLonTQ" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+    <Setter Property="FontSize" Value="40"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+  </Style>
+
+  <Style x:Key="LienKetTQ" TargetType="Button">
+    <Setter Property="Foreground" Value="{StaticResource BrushPrimary}"/>
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilyBase}"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" Padding="24,14">
+            <ContentPresenter HorizontalAlignment="Left"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Hang canh bao bam duoc; hang moi nen do nhat -->
+  <Style x:Key="HangCanhBao" TargetType="Button">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource BrushNeutralSoft}"
+                  BorderThickness="0,1,0,0" Padding="24,14">
+            <ContentPresenter/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Moi}" Value="True">
+        <Setter Property="Background" Value="{StaticResource BrushAlertNew}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+</ResourceDictionary>

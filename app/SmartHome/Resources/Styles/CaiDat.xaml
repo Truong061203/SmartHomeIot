@@ -127,4 +127,22 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- Dong cai dat dung chung Cai dat va Ket noi -->
+    <Style x:Key="DongCaiDat" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushRowBorder}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="0,16"/>
+    </Style>
+    <Style x:Key="TenDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style x:Key="MoTaDong" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushTextSecondary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="19.5"/>
+      <Setter Property="Margin" Value="0,3,0,0"/>
+    </Style>
 </ResourceDictionary>

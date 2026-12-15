@@ -11,7 +11,7 @@ namespace SmartHome.ViewModels;
 
 // Hop Doi PIN mo cua chung (ST22): gui home/cua/pin/set qua MQTT, doi ESP32 tra home/cua/pin/ketqua.
 // Khong ghi PIN ra log, khong luu o dau.
-public sealed partial class DoiPinViewModel : ViewModelBase
+public sealed partial class DoiPinViewModel : ViewModelBase, IDisposable
 {
     private static readonly TimeSpan ChoKetQua = TimeSpan.FromSeconds(10);
 
@@ -22,7 +22,20 @@ public sealed partial class DoiPinViewModel : ViewModelBase
     {
         _mqtt = mqtt;
         _nguoi = phien.HienTai?.TenDangNhap ?? throw new InvalidOperationException("Đổi PIN khi chưa đăng nhập");
+        _mqtt.TrangThaiDoi += KhiEspDoi;
     }
+
+    public void Dispose() => _mqtt.TrangThaiDoi -= KhiEspDoi;
+
+    private void KhiEspDoi(object? sender, EventArgs e) => System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+    {
+        OnPropertyChanged(nameof(TrangThaiEsp32));
+        OnPropertyChanged(nameof(EspSan));
+        DoiCommand.NotifyCanExecuteChanged();
+    });
+
+    // Chua co ESP32 thi khoa nut Doi PIN, tu mo lai khi ESP32 ket noi
+    public bool EspSan => _mqtt.Esp32Online;
 
     public event EventHandler? Dong;
 
@@ -30,12 +43,12 @@ public sealed partial class DoiPinViewModel : ViewModelBase
     [ObservableProperty] private string _pinMoi = "";
     [ObservableProperty] private string _nhapLai = "";
 
-    public string TrangThaiEsp32 => _mqtt.Esp32Online ? "ESP32 đang kết nối." : "ESP32 chưa kết nối.";
+    public string TrangThaiEsp32 => _mqtt.Esp32Online ? "ESP32 đang kết nối." : "ESP32 chưa kết nối, chưa đổi PIN được. Nút sẽ mở khi ESP32 kết nối lại.";
 
     [RelayCommand]
     private void Huy() => Dong?.Invoke(this, EventArgs.Empty);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(EspSan))]
     private async Task DoiAsync()
     {
         Loi = KiemTraPin.Kiem(MatKhauCu, PinMoi, NhapLai);

@@ -22,6 +22,7 @@
                 <ResourceDictionary Source="Resources/Styles/ThietBi.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/LichSu.xaml"/>
                 <ResourceDictionary Source="Resources/Styles/CaiDat.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/TongQuan.xaml"/>
                 <ResourceDictionary Source="Resources/Converters.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
