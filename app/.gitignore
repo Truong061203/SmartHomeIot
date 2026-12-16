@@ -7,6 +7,9 @@ TestResults/
 
 # Du lieu chay that (anh khuon mat, CSDL) khong dua len git
 data/
+# Thu muc code Services/Data trung ten "data/" (Windows khong phan biet hoa thuong)
+!SmartHome/Services/Data/
+!SmartHome.Tests/Data/
 *.db
 *.db-shm
 *.db-wal

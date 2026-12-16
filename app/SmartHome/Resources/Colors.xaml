@@ -20,6 +20,7 @@
     <SolidColorBrush x:Key="BrushWarningText" Color="#B45309"/>
     <SolidColorBrush x:Key="BrushWarningBackground" Color="#FBEFD9"/>
     <SolidColorBrush x:Key="BrushDanger" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="BrushMicBusy" Color="#5E8F87"/>
 
     <SolidColorBrush x:Key="BrushChipNeutralBackground" Color="#E6ECE9"/>
     <SolidColorBrush x:Key="BrushChipNeutralText" Color="#2B3633"/>

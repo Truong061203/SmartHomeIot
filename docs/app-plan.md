@@ -286,7 +286,7 @@ TC-01, TC-02, TC-06, lệnh trễ, khóa tạm. Ghi kết quả vào Sheet tab T
 
 #### B22. Blynk (A4-04)
 - **Vào:** token Blynk trong `cai_dat` (DPAPI), HTTPS API của Blynk.
-- **Ra:** `Services/Blynk/BlynkService.cs` (Hosted): đọc V0, V4–V7 mỗi 1 s; giá trị đổi → `GuiAsync(Remote, ...)`; trạng thái thật từ `ITrangThaiNhaService` đẩy lên V1–V8. Mất Internet → log Warning 1 lần, bỏ lệnh cũ khi có lại.
+- **Ra:** `Services/Blynk/BlynkService.cs` (Hosted): đọc V0, V4–V7 mỗi 1 s; giá trị đổi → `GuiAsync(Remote, ...)`; trạng thái thật từ `ITrangThaiNhaService` đẩy lên V1–V9 (V9 = ESP32 online); event `bao_dong` khi gas Cảnh báo, người lạ, đột nhập (mỗi loại cách 60 s). Cách tạo dashboard: [blynk-dashboard.md](blynk-dashboard.md). Mất Internet → log Warning 1 lần, bỏ lệnh cũ khi có lại.
 - **Đạt khi:** điện thoại 4G bấm đèn → relay đổi; V0 → cửa mở (vẫn qua kiểm `ts` và khóa tạm).
 
 #### B23. Cài đặt và Kết nối (A4-05)

@@ -9,8 +9,9 @@ using SmartHome.Services.Security;
 namespace SmartHome.Services.Blynk;
 
 // Cau noi Blynk cloud moi 1 s: doc V0, V4-V7 (lenh tu dien thoai) -> bo dieu phoi (nguon Remote);
-// day nhiet do, do am, gas, den, quat, cua len V1-V8. Khong ghi token/URL vao log.
-public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
+// day nhiet do, do am, gas, den, quat, cua, ESP32 online len V1-V9; gui event bao_dong (BlynkService.BaoDong.cs).
+// Khong ghi token/URL vao log.
+public sealed partial class BlynkService : IBlynkService, IHostedService, IDisposable
 {
     private static readonly TimeSpan Chu = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan NghiSauLenh = TimeSpan.FromSeconds(3);
@@ -19,6 +20,7 @@ public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
     private readonly ICaiDatService _caiDat;
     private readonly IMqttService _mqtt;
     private readonly IDieuPhoiService _dieuPhoi;
+    private readonly IRaVaoService _raVao;
     private readonly ILogger<BlynkService> _logger;
     private readonly HttpClient _http = new() { BaseAddress = new Uri("https://blynk.cloud"), Timeout = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _huy = new();
@@ -31,11 +33,13 @@ public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
     private bool _canNenMoi = true;
     private Task? _vongLap;
 
-    public BlynkService(ICaiDatService caiDat, IMqttService mqtt, IDieuPhoiService dieuPhoi, ILogger<BlynkService> logger)
+    public BlynkService(ICaiDatService caiDat, IMqttService mqtt, IDieuPhoiService dieuPhoi, IRaVaoService raVao,
+        ILogger<BlynkService> logger)
     {
         _caiDat = caiDat;
         _mqtt = mqtt;
         _dieuPhoi = dieuPhoi;
+        _raVao = raVao;
         _logger = logger;
     }
 
@@ -47,12 +51,14 @@ public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _token = MaHoaToken.Giai(_caiDat.Doc().BlynkToken);
+        _raVao.CoNguoiLa += KhiCoNguoiLa;
         _vongLap = Task.Run(() => VongLapAsync(_huy.Token), CancellationToken.None);
         return Task.CompletedTask;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        _raVao.CoNguoiLa -= KhiCoNguoiLa;
         await _huy.CancelAsync();
         if (_vongLap is not null) await Task.WhenAny(_vongLap, Task.Delay(2000, CancellationToken.None));
     }
@@ -115,6 +121,7 @@ public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
                 if (doi && !nenMoi) await XuLyLenhAsync(token, pin, giaTri, ct);
             }
             await DayTrangThaiAsync(token, ct);
+            await GuiBaoDongAsync(token, ct);
             DatTrangThai(true, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
@@ -169,7 +176,9 @@ public sealed class BlynkService : IBlynkService, IHostedService, IDisposable
             can[BlynkApi.PinNhietDo] = BlynkApi.So(mt.NhietDo);
             can[BlynkApi.PinDoAm] = BlynkApi.So(mt.DoAm);
             can[BlynkApi.PinGas] = BlynkApi.So(mt.Gas);
+            XetGas(mt.TrangThaiGas);
         }
+        can[BlynkApi.PinEsp32] = BlynkApi.GiaTriBatTat(_mqtt.DaKetNoi && _mqtt.Esp32Online);
         foreach (var t in BlynkApi.CacThietBi)
             if (_mqtt.TrangThaiThietBi(t) is bool b) can[BlynkApi.PinThietBi(t)] = BlynkApi.GiaTriBatTat(b);
         if (BlynkApi.GiaTriCua(_mqtt.Cua) is string c) can[BlynkApi.PinCua] = c;

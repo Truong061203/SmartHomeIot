@@ -25,10 +25,15 @@
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Model nhan dien (khong dua len git) chep canh exe khi build -->
     <None Include="..\models\**\*.onnx" Link="models\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Model Whisper (khong dua len git) chep canh exe khi build; xem docs/huong-dan-whisper.md -->
+    <None Include="..\models\whisper\*.bin" Link="models\whisper\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Whisper.net" Version="1.8.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.8.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

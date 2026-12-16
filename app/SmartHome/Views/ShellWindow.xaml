@@ -39,6 +39,9 @@
     <DataTemplate DataType="{x:Type vm:KetNoiViewModel}">
       <pages:KetNoiPage/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:GiongNoiViewModel}">
+      <pages:GiongNoiPage/>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ChuaLamViewModel}">
       <pages:ChuaLamPage/>
     </DataTemplate>

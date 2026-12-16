@@ -1,0 +1,292 @@
+<UserControl x:Class="SmartHome.Views.Pages.GiongNoiPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:SmartHome.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:GiongNoiViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="Space" Command="{Binding BamMicAsyncCommand}"/>
+    </UserControl.InputBindings>
+    <UserControl.Resources>
+        <!-- Hien theo trang thai mic -->
+        <Style x:Key="HienKhiRanh" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="Ranh">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="HienKhiGhi" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangGhi">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="HienKhiXuLy" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangXuLy">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="HienKhiKhongCoMic" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="KhongCoMic">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Nut mic tron, doi mau theo trang thai -->
+        <Style x:Key="NutMic" TargetType="Button">
+            <Setter Property="Width" Value="92"/>
+            <Setter Property="Height" Value="92"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{StaticResource BrushPrimary}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Nen" Background="{TemplateBinding Background}" CornerRadius="46">
+                            <Viewbox Width="32" Height="32">
+                                <Grid Width="24" Height="24">
+                                    <Path Fill="White" Data="M12,1 A3,3 0 0 1 15,4 L15,11 A3,3 0 0 1 9,11 L9,4 A3,3 0 0 1 12,1 Z"/>
+                                    <Path Stroke="White" StrokeThickness="1.6" Fill="Transparent"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Data="M5,10 A7,7 0 0 0 19,10 M12,17 L12,21 M8,21 L16,21"/>
+                                </Grid>
+                            </Viewbox>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Nen" Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Nen" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangGhi">
+                    <Setter Property="Background" Value="{StaticResource BrushDanger}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangXuLy">
+                    <Setter Property="Background" Value="{StaticResource BrushMicBusy}"/>
+                    <Setter Property="IsEnabled" Value="False"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding TrangThai}" Value="KhongCoMic">
+                    <Setter Property="Background" Value="{StaticResource BrushBorderStrong}"/>
+                    <Setter Property="IsEnabled" Value="False"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Mau tin nhan: bong nguoi dung / bong phan hoi voi icon mau theo loai -->
+        <DataTemplate DataType="{x:Type vm:TinNhanGiongNoi}">
+            <Grid Margin="0,0,0,16">
+                <Border x:Name="BongNguoiDung" Background="{StaticResource BrushRowActive}"
+                        CornerRadius="14,14,4,14" Padding="16,12" MaxWidth="420"
+                        HorizontalAlignment="Right" Visibility="Collapsed">
+                    <TextBlock Text="{Binding NoiDung}" Style="{StaticResource TextBody}"/>
+                </Border>
+                <StackPanel x:Name="BongPhanHoi" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Border x:Name="Icon" Width="34" Height="34" CornerRadius="17"
+                            Background="{StaticResource BrushRowActive}" Margin="0,0,10,0">
+                        <TextBlock x:Name="IconChu" Text="i" FontWeight="Bold" FontSize="15"
+                                   Foreground="{StaticResource BrushPrimary}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
+                            BorderThickness="1" CornerRadius="14,14,14,4" Padding="16,12" MaxWidth="380">
+                        <StackPanel>
+                            <TextBlock Text="{Binding NoiDung}" Style="{StaticResource TextBody}"/>
+                            <ItemsControl ItemsSource="{Binding Chip}" Margin="0,8,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ChipNeutral}" Margin="0,0,8,8">
+                                            <TextBlock Text="{Binding}" Style="{StaticResource TextMuted}"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding CuaNguoiDung}" Value="True">
+                    <Setter TargetName="BongNguoiDung" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="BongPhanHoi" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding CuaNguoiDung}" Value="False">
+                    <Setter TargetName="BongNguoiDung" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="BongPhanHoi" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loai}" Value="ThanhCong">
+                    <Setter TargetName="Icon" Property="Background" Value="{StaticResource BrushSuccessSoft}"/>
+                    <Setter TargetName="IconChu" Property="Text" Value="&#10003;"/>
+                    <Setter TargetName="IconChu" Property="Foreground" Value="{StaticResource BrushSuccessDark}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loai}" Value="TraLoiCamBien">
+                    <Setter TargetName="Icon" Property="Background" Value="{StaticResource BrushRowActive}"/>
+                    <Setter TargetName="IconChu" Property="Text" Value="i"/>
+                    <Setter TargetName="IconChu" Property="Foreground" Value="{StaticResource BrushPrimary}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loai}" Value="KhongHieu">
+                    <Setter TargetName="Icon" Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+                    <Setter TargetName="IconChu" Property="Text" Value="!"/>
+                    <Setter TargetName="IconChu" Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loai}" Value="Esp32MatKetNoi">
+                    <Setter TargetName="Icon" Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+                    <Setter TargetName="IconChu" Property="Text" Value="!"/>
+                    <Setter TargetName="IconChu" Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loai}" Value="TuChoiCua">
+                    <Setter TargetName="Icon" Property="Background" Value="{StaticResource BrushDangerSoft}"/>
+                    <Setter TargetName="IconChu" Property="Text" Value="&#10005;"/>
+                    <Setter TargetName="IconChu" Property="Foreground" Value="{StaticResource BrushDangerDark}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel Margin="32" LastChildFill="True">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <TextBlock Text="Giọng nói" Style="{StaticResource TextPageTitle}"/>
+            <TextBlock Text="Bấm micro và nói lệnh, ví dụ &quot;bật đèn phòng khách&quot;"
+                       Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource BannerMatEsp32}" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Style="{StaticResource TextBody}" FontWeight="Bold">
+                    <Run Text="{Binding Dai.Tieu, Mode=OneWay}"/>
+                </TextBlock>
+                <TextBlock Style="{StaticResource TextMuted}" Margin="0,2,0,0">
+                    <Run Text="{Binding Dai.Chu, Mode=OneWay}"/>
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="520"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource CardPanel}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer Grid.Row="0" Padding="24" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding TinNhan}" VerticalAlignment="Bottom"/>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="1" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="24,20">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Button Style="{StaticResource NutMic}" Command="{Binding BamMicAsyncCommand}" HorizontalAlignment="Center"/>
+
+                            <StackPanel Style="{StaticResource HienKhiGhi}" Orientation="Horizontal"
+                                        HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <Rectangle Width="4" Height="10" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="18" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="26" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="14" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="22" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="30" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="20" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="12" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="24" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="16" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="22" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                                <Rectangle Width="4" Height="10" Fill="{StaticResource BrushPrimary}" Margin="2,0" RadiusX="2" RadiusY="2"/>
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource HienKhiRanh}" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <Run Text="Bấm micro để nói" FontWeight="Bold"/>
+                            </TextBlock>
+                            <TextBlock Text="Bấm lại để gửi · hoặc phím Space · tiếng Việt, chạy offline trên máy"
+                                       Style="{StaticResource HienKhiRanh}" FontSize="13"
+                                       Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+
+                            <TextBlock Style="{StaticResource HienKhiGhi}" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <Run Text="Đang nghe… " FontWeight="Bold"/>
+                                <Run Text="{Binding SoGiayDaGhi, Mode=OneWay}" FontWeight="Bold"/>
+                                <Run Text=" giây" FontWeight="Bold"/>
+                            </TextBlock>
+                            <TextBlock Text="Bấm lại để gửi · tối đa 8 giây" Style="{StaticResource HienKhiGhi}"
+                                       FontSize="13" Foreground="{StaticResource BrushTextMuted}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+
+                            <TextBlock Style="{StaticResource HienKhiXuLy}" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <Run Text="Đang chuyển thành chữ…" FontWeight="Bold"/>
+                            </TextBlock>
+                            <TextBlock Text="Whisper chạy trên máy, không cần Internet" Style="{StaticResource HienKhiXuLy}"
+                                       FontSize="13" Foreground="{StaticResource BrushTextMuted}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+
+                            <StackPanel Style="{StaticResource HienKhiKhongCoMic}" HorizontalAlignment="Center" Margin="0,16,0,0">
+                                <TextBlock Text="Không tìm thấy micro" FontWeight="Bold"
+                                           Foreground="{StaticResource BrushDangerDark}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding LoiMic}" Style="{StaticResource TextMuted}"
+                                           HorizontalAlignment="Center" Margin="0,4,0,10"/>
+                                <Button Content="Thử lại" Style="{StaticResource ButtonCompactSecondary}"
+                                        Command="{Binding ThuLaiCommand}" HorizontalAlignment="Center" MinWidth="120"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource CardPanel}" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Câu lệnh hỗ trợ" Style="{StaticResource TextH2}" Margin="0,0,0,16"/>
+
+                    <StackPanel Margin="0,0,0,16">
+                        <TextBlock Text="Đèn" Style="{StaticResource TextH3}"/>
+                        <TextBlock Text="&quot;Bật đèn phòng khách&quot;, &quot;Tắt đèn phòng ngủ&quot;, &quot;Bật hết đèn&quot;"
+                                   Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,16">
+                        <TextBlock Text="Quạt hút" Style="{StaticResource TextH3}"/>
+                        <TextBlock Text="&quot;Bật quạt&quot;, &quot;Tắt quạt&quot;"
+                                   Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,16">
+                        <TextBlock Text="Hỏi môi trường" Style="{StaticResource TextH3}"/>
+                        <TextBlock Text="&quot;Nhiệt độ bao nhiêu&quot;, &quot;Độ ẩm bao nhiêu&quot;, &quot;Có gas không&quot;"
+                                   Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <Border Background="{StaticResource BrushAlertNew}" CornerRadius="10" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="Không mở cửa bằng giọng nói" Style="{StaticResource TextH3}"
+                                       Foreground="{StaticResource BrushDangerDark}"/>
+                            <TextBlock Text="Vì lý do an toàn, giọng nói không thể mở cửa. Dùng khuôn mặt, vân tay, PIN hoặc keypad."
+                                       Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

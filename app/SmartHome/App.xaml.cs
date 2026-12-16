@@ -22,6 +22,7 @@ using SmartHome.Services.Mqtt;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
 using SmartHome.Services.Vision;
+using SmartHome.Services.Voice;
 using SmartHome.ViewModels;
 using SmartHome.Views;
 
@@ -240,10 +241,14 @@ public partial class App : Application
             sp.GetRequiredService<Func<CameraViewModel>>(), sp.GetRequiredService<Func<TongQuanViewModel>>(),
             sp.GetRequiredService<Func<ThanhVienViewModel>>(),
             sp.GetRequiredService<Func<ThietBiCuaViewModel>>(), sp.GetRequiredService<Func<LichSuViewModel>>(),
-            sp.GetRequiredService<Func<CaiDatViewModel>>(), sp.GetRequiredService<Func<KetNoiViewModel>>()));
+            sp.GetRequiredService<Func<CaiDatViewModel>>(), sp.GetRequiredService<Func<KetNoiViewModel>>(),
+            sp.GetRequiredService<Func<GiongNoiViewModel>>()));
         services.AddTransient<Func<TongQuanViewModel>>(sp => () => ActivatorUtilities.CreateInstance<TongQuanViewModel>(sp));
         services.AddTransient<Func<KetNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<KetNoiViewModel>(sp));
         services.AddTransient<Func<CaiDatViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CaiDatViewModel>(sp));
+        services.AddSingleton<IGhiAmService, GhiAmService>();
+        services.AddSingleton<INhanDangGiongNoiService, NhanDangGiongNoiService>();
+        services.AddTransient<Func<GiongNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<GiongNoiViewModel>(sp));
         services.AddTransient<ThongTinDuLieu>();
         services.AddTransient<Func<DoiPinViewModel>>(sp => () => ActivatorUtilities.CreateInstance<DoiPinViewModel>(sp));
         services.AddTransient<Func<ThietBiCuaViewModel>>(sp => () => ActivatorUtilities.CreateInstance<ThietBiCuaViewModel>(sp));

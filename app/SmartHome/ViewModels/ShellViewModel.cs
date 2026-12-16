@@ -11,7 +11,7 @@ namespace SmartHome.ViewModels;
 public sealed record CacTrangShell(
     Func<CameraViewModel> Camera, Func<TongQuanViewModel> TongQuan, Func<ThanhVienViewModel> ThanhVien,
     Func<ThietBiCuaViewModel> ThietBiCua, Func<LichSuViewModel> LichSu, Func<CaiDatViewModel> CaiDat,
-    Func<KetNoiViewModel> KetNoi);
+    Func<KetNoiViewModel> KetNoi, Func<GiongNoiViewModel> GiongNoi);
 
 public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
@@ -96,7 +96,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             ("GIÁM SÁT", MaTrang.TongQuan, new MucMenu("Tổng quan", trang.TongQuan)),
             ("GIÁM SÁT", MaTrang.ThietBiCua, new MucMenu("Thiết bị & Cửa", trang.ThietBiCua)),
             ("NHẬN DIỆN", MaTrang.ThanhVien, new MucMenu("Thành viên", trang.ThanhVien)),
-            ("NHẬN DIỆN", MaTrang.GiongNoi, ChuaLam("Giọng nói")),
+            ("NHẬN DIỆN", MaTrang.GiongNoi, new MucMenu("Giọng nói", trang.GiongNoi)),
             ("DỮ LIỆU", MaTrang.LichSu, new MucMenu("Lịch sử", trang.LichSu)),
             ("HỆ THỐNG", MaTrang.KetNoi, new MucMenu("Kết nối", trang.KetNoi)),
             ("HỆ THỐNG", MaTrang.CaiDat, new MucMenu("Cài đặt", trang.CaiDat)),
@@ -108,6 +108,4 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
             .Where(n => n.Muc.Count > 0)
             .ToList();
     }
-
-    private static MucMenu ChuaLam(string ten) => new(ten, () => new ChuaLamViewModel(ten));
 }

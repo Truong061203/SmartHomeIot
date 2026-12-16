@@ -15,4 +15,7 @@ public interface IRaVaoService
 
     // Bao khi co dong moi duoc ghi (goi tu thread nen)
     event EventHandler? CoSuKienMoi;
+
+    // Bao rieng khi vua ghi canh bao NguoiLa (Blynk gui event bao_dong; goi tu thread nen)
+    event EventHandler? CoNguoiLa;
 }
