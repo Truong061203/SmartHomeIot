@@ -68,7 +68,10 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
     {
         bool online = _dv.Mqtt.Esp32Online;
         string luc = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        Dai.Cap(online, $" · trạng thái cập nhật lúc {luc}. Lệnh bật tắt bằng giọng nói tạm khóa; câu hỏi môi trường trả lời bằng số đo gần nhất.", _lanDauCapNhat);
+        string khoa = _dv.DieuPhoi.CheDoMock
+            ? "Chế độ mock: lệnh bật tắt bằng giọng nói vẫn gửi lên broker"
+            : "Lệnh bật tắt bằng giọng nói tạm khóa";
+        Dai.Cap(online, $" · trạng thái cập nhật lúc {luc}. {khoa}; câu hỏi môi trường trả lời bằng số đo gần nhất.", _lanDauCapNhat);
         _lanDauCapNhat = false;
         OnPropertyChanged(nameof(MatEsp32));
     }
@@ -77,9 +80,19 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
     private void BatDauGhi()
     {
         if (TrangThai != TrangThaiMic.Ranh) return;
+        try
+        {
+            _dv.GhiAm.BatDau();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "GiongNoiViewModel: Không bật được micro");
+            TrangThai = TrangThaiMic.KhongCoMic;
+            LoiMic = "Không bật được micro, kiểm tra quyền truy cập hoặc micro đang được ứng dụng khác dùng";
+            return;
+        }
         _lucBatDauGhi = DateTime.Now;
         SoGiayDaGhi = 0;
-        _dv.GhiAm.BatDau();
         TrangThai = TrangThaiMic.DangGhi;
         _dongHo.Start();
     }
@@ -160,7 +173,7 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
 
     private async Task XuLyBatTatAsync(LenhGiongNoi lenh)
     {
-        if (!_dv.Mqtt.Esp32Online)
+        if (!_dv.Mqtt.Esp32Online && !_dv.DieuPhoi.CheDoMock)
         {
             ThemTinNhan(new TinNhanGiongNoi(false, "Mất kết nối tới ESP32, chưa gửi được lệnh",
                 LoaiTinNhanGiongNoi.Esp32MatKetNoi));

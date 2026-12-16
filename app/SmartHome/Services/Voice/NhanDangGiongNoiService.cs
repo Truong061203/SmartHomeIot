@@ -52,15 +52,14 @@ public sealed class NhanDangGiongNoiService : INhanDangGiongNoiService, IAsyncDi
 
             if (!CoModel)
             {
-                _logger.LogWarning("Khong thay model Whisper tai {DuongDan}, xem docs/huong-dan-whisper.md",
-                    DuongDanModelGiongNoi.DuongDanModel);
+                _logger.LogWarning("Khong thay model Whisper, xem docs/huong-dan-whisper.md");
                 return null;
             }
 
             try
             {
                 _factory = WhisperFactory.FromPath(DuongDanModelGiongNoi.DuongDanModel);
-                _logger.LogInformation("Da nap model nhan dang giong noi {Model}", "ggml-base.bin");
+                _logger.LogInformation("Da nap model nhan dang giong noi");
             }
             catch (Exception ex)
             {

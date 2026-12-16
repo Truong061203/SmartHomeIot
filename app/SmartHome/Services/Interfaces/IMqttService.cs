@@ -15,6 +15,10 @@ public interface IMqttService
     // Trang thai den/quat theo topic state (retained) cua ESP32; null khi chua biet (mat broker, chua nhan)
     bool? TrangThaiThietBi(ThietBi thietBi);
 
+    // Che do mock khi ESP32 offline: ghi trang thai theo lenh vua gui de giao dien doi theo.
+    // Tin state that cua ESP32 se ghi de khi ESP32 online lai.
+    void GhiTrangThaiGiaLap(ThietBi thietBi, bool bat);
+
     // Gas dang Canh bao hoac Thong gio: firmware giu quat bat, khong nhan lenh tat
     bool QuatBiKhoaGas { get; }
 

@@ -95,11 +95,13 @@ public sealed partial class TaiKhoanService(
 
     private static LoiTaiKhoan? KiemTraThongTin(ThongTinTaiKhoan tt)
     {
+        // Kiem tra ho ten truoc: ten dang nhap rong cung do thieu ho ten (xem TaoAsync),
+        // bao loi ten dang nhap luc nay se sai nguyen nhan.
+        if (string.IsNullOrWhiteSpace(tt.HoTen)) return LoiTaiKhoan.ThieuHoTen;
         if (!MauTenDangNhap().IsMatch(tt.TenDangNhap)) return LoiTaiKhoan.TenKhongHopLe;
         // Admin bat buoc co mat khau; nguoi khac bo trong duoc
         bool boTrong = tt.MatKhau.Length == 0 && tt.VaiTro != VaiTro.Admin;
         if (!boTrong && tt.MatKhau.Length < MatKhauToiThieu) return LoiTaiKhoan.MatKhauNgan;
-        if (string.IsNullOrWhiteSpace(tt.HoTen)) return LoiTaiKhoan.ThieuHoTen;
         return null;
     }
 }

@@ -65,7 +65,11 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     public string Esp32Chu => Dai.ChuChip;
     public string MqttChu => MqttKetNoi ? "Đang chạy" : "Mất kết nối";
     public bool MatEsp32 => !Esp32Online;
-    public string ChuMatEsp32 => " · trạng thái cập nhật lúc " + _lucCapNhat.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ". Lệnh từ app tạm khóa; nút chạm, vân tay, keypad vẫn dùng tại chỗ.";
+    public string ChuMatEsp32 => " · trạng thái cập nhật lúc " + _lucCapNhat.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+        + (_dv.DieuPhoi.CheDoMock
+            ? ". Chế độ mock: lệnh đèn, quạt vẫn gửi lên broker, công tắc hiện theo lệnh vừa gửi; cửa vẫn khóa."
+            : ". Lệnh từ app tạm khóa; nút chạm, vân tay, keypad vẫn dùng tại chỗ.");
+    public string ChuKhoaThietBi => _dv.DieuPhoi.CheDoMock ? "Chế độ mock: lệnh vẫn gửi" : "Không gửi được lệnh khi mất ESP32";
     private DateTime _lucCapNhat = DateTime.Now;
     private bool _lanDauCapNhat = true;
 
@@ -236,7 +240,8 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     private void CapNhatChuCua()
     {
         bool mo = Esp32Online && _dv.Mqtt.Cua == TrangThaiCua.Mo;
-        NutCuaBam = DuocMoCua && DieuKhienDuoc && !mo;
+        // Che do mock khong ap dung cho cua: can ESP32 online that
+        NutCuaBam = DuocMoCua && MqttKetNoi && Esp32Online && !mo;
         ChuNutCua = mo ? "Đang mở…" : "Mở cửa";
         if (!Esp32Online)
         {
@@ -259,7 +264,7 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     {
         MqttKetNoi = _dv.Mqtt.DaKetNoi;
         Esp32Online = _dv.Mqtt.Esp32Online;
-        DieuKhienDuoc = MqttKetNoi && Esp32Online;
+        DieuKhienDuoc = MqttKetNoi && (Esp32Online || _dv.DieuPhoi.CheDoMock);
         if (Esp32Online) _lucCapNhat = DateTime.Now;
         Dai.Cap(Esp32Online, ChuMatEsp32, _lanDauCapNhat);
         _lanDauCapNhat = false;

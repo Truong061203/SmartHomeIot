@@ -13,4 +13,7 @@ public interface IDieuPhoiService
 
     // Bao luc bat dau gui (DangGui) va luc co ket qua; goi tu thread nen. ChoLai khong bao.
     event EventHandler<SuKienMoCua>? CoKetQuaMoCua;
+
+    // true (muc DieuPhoi:CheDoMock trong appsettings.json) = DieuKhienAsync van gui den/quat du ESP32 offline, de test khi chua co mach
+    bool CheDoMock { get; }
 }

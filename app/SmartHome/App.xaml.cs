@@ -164,7 +164,7 @@ public partial class App : Application
         var factory = services.GetRequiredService<IDbContextFactory<SmartHomeDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.EnsureCreatedAsync();
-        Log.Information("Đã mở CSDL {DuongDan}", Path.Combine(thuMucDuLieu, TenFileCsdl));
+        Log.Information("Đã mở CSDL");
     }
 
     private static void GhiCanhBaoThieuModel()
@@ -225,7 +225,8 @@ public partial class App : Application
             {
                 var nd = sp.GetRequiredService<IOptions<CauHinhNhanDien>>().Value;
                 return TimeSpan.FromSeconds(nd.ChoGiay);
-            }));
+            },
+            context.Configuration.GetValue<bool>("DieuPhoi:CheDoMock")));
         services.AddSingleton<INhatKyLenhService, NhatKyLenhService>();
         services.AddSingleton<ILichSuService, LichSuService>();
         services.AddSingleton<IDieuPhoiService, DieuPhoiService>();
@@ -248,6 +249,9 @@ public partial class App : Application
         services.AddTransient<Func<CaiDatViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CaiDatViewModel>(sp));
         services.AddSingleton<IGhiAmService, GhiAmService>();
         services.AddSingleton<INhanDangGiongNoiService, NhanDangGiongNoiService>();
+        services.AddTransient(sp => new GiongNoiDichVu(
+            sp.GetRequiredService<IGhiAmService>(), sp.GetRequiredService<INhanDangGiongNoiService>(),
+            sp.GetRequiredService<IDieuPhoiService>(), sp.GetRequiredService<IMqttService>()));
         services.AddTransient<Func<GiongNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<GiongNoiViewModel>(sp));
         services.AddTransient<ThongTinDuLieu>();
         services.AddTransient<Func<DoiPinViewModel>>(sp => () => ActivatorUtilities.CreateInstance<DoiPinViewModel>(sp));

@@ -20,6 +20,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
     private readonly ILogger<DieuPhoiService> _logger;
     private readonly TimeSpan _choPhanHoi;
     private readonly Func<TimeSpan> _choGiuaHaiLan;
+    private readonly bool _cheDoMock;
     private readonly SemaphoreSlim _motLenh = new(1, 1);
     private readonly Stopwatch _dongHo = Stopwatch.StartNew();
     private TimeSpan? _lanMoBangMat;
@@ -33,9 +34,12 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
         _logger = logger;
         _choPhanHoi = cauHinh.ChoPhanHoi;
         _choGiuaHaiLan = cauHinh.ChoGiuaHaiLan;
+        _cheDoMock = cauHinh.CheDoMock;
     }
 
     public event EventHandler<SuKienMoCua>? CoKetQuaMoCua;
+
+    public bool CheDoMock => _cheDoMock;
 
     public void Dispose() => _motLenh.Dispose();
 
@@ -168,4 +172,6 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
 }
 
 // Thoi gian lay tu CauHinhMqtt.ChoPhanHoiMs va CauHinhNhanDien.ChoGiay (dang ky trong App.xaml.cs)
-public sealed record DieuPhoiCauHinh(TimeSpan ChoPhanHoi, Func<TimeSpan> ChoGiuaHaiLan);
+// CheDoMock (muc DieuPhoi:CheDoMock trong appsettings.json): bat/tat den, quat van gui khi ESP32 offline, mien la con noi broker.
+// Chi danh cho test khi chua co ESP32, khong anh huong den cua (van phai co ESP32 moi mo).
+public sealed record DieuPhoiCauHinh(TimeSpan ChoPhanHoi, Func<TimeSpan> ChoGiuaHaiLan, bool CheDoMock = false);

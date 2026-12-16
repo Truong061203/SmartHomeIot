@@ -40,7 +40,7 @@ public sealed class EmbeddingService : IEmbeddingService, IDisposable
             using var tuyChon = TuyChonOnnx.Tao(nhanDien.Value.SoLuong);
             _phien = new InferenceSession(duongDan, tuyChon);
             _tenVao = _phien.InputMetadata.Keys.First();
-            _logger.LogInformation("Đã nạp model embedding {Model}", "w600k_mbf.onnx");
+            _logger.LogInformation("Đã nạp model embedding");
         }
         catch (OnnxRuntimeException ex)
         {

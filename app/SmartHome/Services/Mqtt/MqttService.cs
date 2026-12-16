@@ -51,6 +51,12 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     public TrangThaiCua Cua => _cua;
     public bool? TrangThaiThietBi(ThietBi thietBi) => _thietBi.TryGetValue(thietBi, out bool bat) ? bat : null;
 
+    public void GhiTrangThaiGiaLap(ThietBi thietBi, bool bat)
+    {
+        _thietBi[thietBi] = bat;
+        TrangThaiDoi?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler? TrangThaiDoi;
     public event EventHandler<KetQuaCuaEsp32>? CoKetQuaCua;
     public event EventHandler<KetQuaCuaEsp32>? CoKetQuaPin;

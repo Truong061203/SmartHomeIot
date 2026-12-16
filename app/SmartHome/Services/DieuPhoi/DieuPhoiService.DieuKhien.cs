@@ -18,7 +18,8 @@ public sealed partial class DieuPhoiService
             MaLenh = maLenh, ThoiGianGui = DateTime.Now, NguoiDungId = yeuCau.NguoiDungId > 0 ? yeuCau.NguoiDungId : null,
             Nguon = yeuCau.Nguon, ThietBi = yeuCau.ThietBi, Lenh = QuyTacDieuKhien.Lenh(yeuCau.Bat),
         };
-        var kq = QuyTacDieuKhien.KiemTra(yeuCau, _mqtt.DaKetNoi && _mqtt.Esp32Online, _mqtt.QuatBiKhoaGas);
+        bool coTheGui = _cheDoMock ? _mqtt.DaKetNoi : _mqtt.DaKetNoi && _mqtt.Esp32Online;
+        var kq = QuyTacDieuKhien.KiemTra(yeuCau, coTheGui, _mqtt.QuatBiKhoaGas);
         if (kq is null)
         {
             string topic = MqttPayload.TopicSetThietBi(yeuCau.ThietBi)!;
@@ -26,6 +27,11 @@ public sealed partial class DieuPhoiService
             kq = daGui ? KetQuaDieuKhien.DaGui : KetQuaDieuKhien.MatKetNoi;
             dong.ThoiGianPhanHoi = DateTime.Now;
             dong.ThoiGianMs = (int)(dong.ThoiGianPhanHoi.Value - dong.ThoiGianGui).TotalMilliseconds;
+        }
+        if (_cheDoMock && !_mqtt.Esp32Online)
+        {
+            _logger.LogWarning("Chế độ mock: vẫn gửi lệnh {Lenh} cho {ThietBi} dù ESP32 đang offline", dong.Lenh, yeuCau.ThietBi);
+            if (kq == KetQuaDieuKhien.DaGui) _mqtt.GhiTrangThaiGiaLap(yeuCau.ThietBi, yeuCau.Bat);
         }
         GhiLogDieuKhien(yeuCau, kq.Value, dong.Lenh);
         (dong.KetQua, dong.LyDo) = QuyTacDieuKhien.VaoNhatKy(kq.Value);

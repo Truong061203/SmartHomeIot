@@ -7,7 +7,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:GiongNoiViewModel}">
     <UserControl.InputBindings>
-        <KeyBinding Key="Space" Command="{Binding BamMicAsyncCommand}"/>
+        <KeyBinding Key="Space" Command="{Binding BamMicCommand}"/>
     </UserControl.InputBindings>
     <UserControl.Resources>
         <!-- Hien theo trang thai mic -->
@@ -201,7 +201,7 @@
 
                     <Border Grid.Row="1" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,1,0,0" Padding="24,20">
                         <StackPanel HorizontalAlignment="Center">
-                            <Button Style="{StaticResource NutMic}" Command="{Binding BamMicAsyncCommand}" HorizontalAlignment="Center"/>
+                            <Button Style="{StaticResource NutMic}" Command="{Binding BamMicCommand}" HorizontalAlignment="Center"/>
 
                             <StackPanel Style="{StaticResource HienKhiGhi}" Orientation="Horizontal"
                                         HorizontalAlignment="Center" Margin="0,16,0,0">

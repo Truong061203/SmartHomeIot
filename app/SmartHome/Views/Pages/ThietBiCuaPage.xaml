@@ -106,7 +106,7 @@
         <Border Grid.Column="0" Style="{StaticResource CardPanel}" Padding="0" MinHeight="420" VerticalAlignment="Top">
           <StackPanel>
             <DockPanel Margin="24,18,24,14">
-              <TextBlock DockPanel.Dock="Right" Text="Không gửi được lệnh khi mất ESP32" Style="{StaticResource TextMuted}"
+              <TextBlock DockPanel.Dock="Right" Text="{Binding ChuKhoaThietBi}" Style="{StaticResource TextMuted}"
                          VerticalAlignment="Center" Visibility="{Binding MatEsp32, Converter={StaticResource BoolToVisibility}}"/>
               <TextBlock Text="Đèn và quạt" Style="{StaticResource TextH2}"/>
             </DockPanel>

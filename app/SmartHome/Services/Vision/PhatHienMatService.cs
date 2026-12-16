@@ -39,7 +39,7 @@ public sealed class PhatHienMatService : IPhatHienMatService, IDisposable
             using var tuyChon = TuyChonOnnx.Tao(nhanDien.Value.SoLuong);
             _phien = new InferenceSession(duongDan, tuyChon);
             _tenVao = _phien.InputMetadata.Keys.First();
-            _logger.LogInformation("Đã nạp model tìm mặt {Model}", "det_500m.onnx");
+            _logger.LogInformation("Đã nạp model tìm mặt");
         }
         catch (OnnxRuntimeException ex)
         {
