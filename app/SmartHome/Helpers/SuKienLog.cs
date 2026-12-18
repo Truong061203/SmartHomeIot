@@ -13,6 +13,7 @@ public static class SuKienLog
     public static readonly EventId KhoiDong = new(100, "KHOI_DONG");
     public static readonly EventId Tat = new(101, "TAT");
     public static readonly EventId LoiKhongBat = new(102, "LOI_KHONG_BAT");
+    public static readonly EventId NapCauHinh = new(103, "NAP_CAU_HINH");
 
     // 2xx: MQTT va ESP32
     public static readonly EventId KetNoiBroker = new(200, "KET_NOI_BROKER");
@@ -33,6 +34,8 @@ public static class SuKienLog
     public static readonly EventId NguoiLa = new(402, "NGUOI_LA");
     public static readonly EventId NhanRa = new(403, "NHAN_RA");
     public static readonly EventId KhoaTamMatKhau = new(404, "KHOA_TAM_MAT_KHAU");
+    public static readonly EventId KhongChacLaAi = new(405, "KHONG_CHAC_LA_AI");
+    public static readonly EventId DotNhap = new(406, "DOT_NHAP");
 
     // 5xx: moi truong
     public static readonly EventId CanhBaoGas = new(500, "CANH_BAO_GAS");

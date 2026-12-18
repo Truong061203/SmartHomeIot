@@ -26,6 +26,9 @@
       <DataTrigger Binding="{Binding TrangThaiMat}" Value="ChuaCoAnh">
         <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
       </DataTrigger>
+      <DataTrigger Binding="{Binding TrungMat}" Value="True">
+        <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+      </DataTrigger>
     </Style.Triggers>
   </Style>
 
@@ -39,6 +42,9 @@
         <Setter Property="Foreground" Value="{StaticResource BrushNeutralDark}"/>
       </DataTrigger>
       <DataTrigger Binding="{Binding TrangThaiMat}" Value="ChuaCoAnh">
+        <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+      </DataTrigger>
+      <DataTrigger Binding="{Binding TrungMat}" Value="True">
         <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
       </DataTrigger>
     </Style.Triggers>
@@ -111,6 +117,45 @@
     <Setter Property="Height" Value="220"/>
     <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="Background" Value="{StaticResource BrushAnhMat}"/>
+  </Style>
+
+  <!-- Mo ta duoi anh (TV19, TV46): chu thuong, khi trung mat thanh khung canh bao. Can DataContext co TrungMat -->
+  <Style x:Key="KhungMoTaMat" TargetType="Border">
+    <Setter Property="Margin" Value="0,8,0,0"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding TrungMat}" Value="True">
+        <Setter Property="Background" Value="{StaticResource BrushNoticeBackground}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BrushNoticeBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="14,12"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="TieuDeTrungMatText" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="Visibility" Value="Collapsed"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding TrungMat}" Value="True">
+        <Setter Property="Visibility" Value="Visible"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="MoTaMatText" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushNeutralDark}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding TrungMat}" Value="True">
+        <Setter Property="Foreground" Value="{StaticResource BrushNoticeText}"/>
+      </DataTrigger>
+    </Style.Triggers>
   </Style>
 
   <!-- Dong khoa / gia tri o khung chi tiet -->

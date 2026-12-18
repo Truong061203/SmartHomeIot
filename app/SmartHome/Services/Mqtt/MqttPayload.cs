@@ -10,6 +10,7 @@ public static class MqttPayload
     public const string TopicCuaState = "home/cua/state";
     public const string TopicCuaKetQua = "home/cua/ketqua";
     public const string TopicMoiTruong = "home/moitruong";
+    public const string TopicCanhBao = "home/canhbao";
     public const string TopicPinSet = "home/cua/pin/set";
     public const string TopicPinKetQua = "home/cua/pin/ketqua";
 
@@ -33,7 +34,7 @@ public static class MqttPayload
 
     public static readonly string[] TopicNghe =
     [
-        TopicEsp32, TopicCuaState, TopicCuaKetQua, TopicMoiTruong, TopicPinKetQua,
+        TopicEsp32, TopicCuaState, TopicCuaKetQua, TopicMoiTruong, TopicPinKetQua, TopicCanhBao,
         .. GocThietBi.Keys.Select(t => TopicStateThietBi(t)!),
     ];
 
@@ -93,6 +94,21 @@ public static class MqttPayload
             string? by = goc.TryGetProperty("by", out var b) ? b.GetString() : null;
             string? kq = goc.TryGetProperty("kq", out var k) ? k.GetString() : null;
             return by is null || kq is null ? null : new KetQuaCuaEsp32(by, kq);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    // {"type":"GAS"|"DOT_NHAP","ts":...} -> type; null khi sai dang
+    public static string? DocLoaiCanhBao(string payload)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(payload);
+            var goc = json.RootElement;
+            return goc.ValueKind == JsonValueKind.Object && goc.TryGetProperty("type", out var t) ? t.GetString() : null;
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {

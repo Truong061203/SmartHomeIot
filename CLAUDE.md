@@ -1,18 +1,18 @@
 # Đồ án tốt nghiệp – Nhà thông minh nhận diện khuôn mặt, điều khiển giọng nói, tích hợp AI
 Sinh viên: Nguyễn Đan Trường – MSSV 22810440315 – Ngành CNKT Điều khiển & Tự động hóa, ĐH Điện lực.
 
-Cập nhật: 13/12/2026. File này tổng hợp mọi quyết định đã chốt, để Claude / Claude Code / Codex đọc trước khi làm việc.
+Cập nhật trạng thái firmware và MQTT ngày 18/12/2026. File này tổng hợp mọi quyết định đã chốt, để Claude / Claude Code / Codex đọc trước khi làm việc.
 
 ## 0. Trạng thái và việc tiếp theo
 
 Đây là nơi duy nhất ghi trạng thái hiện tại. Các tài liệu khác trỏ về mục này.
 
-- **Firmware:** V2.5 (có chống rung nút chạm 60 ms) đã nạp lên mạch và thử offline ngày 11/12. Đạt: vân tay, PIN đúng, sai PIN 3 lần khóa tạm 10 s, menu Admin, đèn/PIR/nút chạm, gas (An toàn → Cảnh báo → Thông gió). **Chưa thử:** Blynk, mất Wi-Fi. **Lỗi nhỏ chưa sửa:** đèn phòng khách tự sáng mỗi lần reset (chân GPIO36 đọc HIGH lúc khởi động; phương án: lúc khởi động thấy đang chạm thì bỏ qua đến khi nhả).
+- **Firmware hiện tại:** V3.0-S6c dùng PubSubClient và Mosquitto. ESP32 nhận lệnh đèn/quạt, mở cửa và đổi PIN qua MQTT; phát trạng thái retained, Last Will, số đo `home/moitruong` mỗi 5 giây và cảnh báo `home/canhbao` khi có kết nối. Cấu hình broker qua `MQTT_BROKER_IP` trong `secrets.h`. Sketch đã biên dịch thành công ngày 18/12; lượt này không nạp hay thử trên mạch. [Hướng dẫn firmware](firmware/README.md)
+- **Mốc kiểm thử cũ:** V2.5 đã thử offline trên mạch ngày 11/12 với vân tay, PIN, khóa tạm, menu Admin, đèn/PIR/nút chạm và gas. Lần thử đó ghi nhận đèn phòng khách tự sáng khi reset. Đây là kết quả của V2.5.
 - **Thiết kế app:** bản thiết kế giao diện đã đủ để làm app C#.
-- **Firmware V3.0-S6c (12–13/12):** đã gỡ Blynk SDK; MQTT (PubSubClient) điều khiển đèn/quạt, `state` retained, `home/moitruong` mỗi 5 s, Last Will; cửa qua `home/cua/set` (NTP, hạn lệnh 10 s, khóa tạm), đổi PIN qua `home/cua/pin/set`. **Chưa biên dịch, chưa thử trên mạch** (việc A3-01). Cách thử ở [README](README.md). Địa chỉ broker khai báo `MQTT_BROKER_IP` trong `secrets.h`; `secrets.example.h` chưa thêm dòng này.
-- **App C#:** đã có khung ở `app/` (.NET 9 WPF, DI, log, bắt lỗi toàn cục, test kiến trúc; build 0 cảnh báo, test đạt). Chưa commit. Model nhận diện InsightFace `buffalo_s` (`det_500m.onnx` tìm mặt, `w600k_mbf.onnx` lấy embedding) ở `app/models/buffalo_s/`; chỉ dùng phi thương mại, ghi nguồn trong báo cáo.
+- **App C#:** app .NET 9 WPF ở `app/` đã có `MqttService`, bộ điều phối lệnh và `BlynkService` để đồng bộ dashboard qua app. Model nhận diện InsightFace `buffalo_s` (`det_500m.onnx` tìm mặt, `w600k_mbf.onnx` lấy embedding) ở `app/models/buffalo_s/`; chỉ dùng phi thương mại, ghi nguồn trong báo cáo.
 - **Kế hoạch (chốt 13/12):** làm camera, thêm thành viên và nhận diện trước (A1–A2), MQTT và cửa sau (A3). Chi tiết từng việc ở Google Sheet "Ke_hoạch_Sprint_V3", tab Sprint; tóm tắt ở mục 7.
-- **Việc tiếp theo:** A1 (Resources, SQLite, Đăng nhập, Shell, webcam, tìm mặt, embedding). Sinh viên tự nạp và thử firmware S6b/S6c bằng MQTT Explorer xen giữa, xong trước 16/12.
+- **Kiểm chứng firmware:** dùng quy trình thử với ESP32 và Mosquitto để đối chiếu lệnh, phản hồi, cảnh báo và reconnect sau khi nạp bản MQTT. [Cách test nhanh](README.md#cách-test-nhanh)
 - **Mở cửa trên app (chốt 13/12):** app hỏi lại mật khẩu tài khoản của người bấm, không hỏi PIN chung. PIN chung chỉ dùng ở keypad; Admin đổi PIN chung từ màn Cài đặt qua MQTT (A4-05). Chi tiết ở [kế hoạch firmware](docs/firmware-v3-plan.md#lát-3--s6c-cửa-qua-mqtt-và-kiểm-tra-an-toàn).
 - **Nhắc:** đổi PIN mở cửa mặc định vì đã lộ trong log đã dán.
 
@@ -39,7 +39,7 @@ Mốc triển khai nội bộ xem ở mục 7. Ngày nộp báo cáo và ngày b
 | Điều khiển từ xa |  Điện thoại/web → Blynk cloud → app C# (laptop nhà) → MQTT → ESP32. Chốt 08/12/2026: không dùng HiveMQ bridge trong giai đoạn này |
 | Khóa cửa |  Giữ servo SG90 hiện có; vân tay AS608 + PIN làm phương án dự phòng khi mất mạng |
 | Nhận diện khuôn mặt |  Model có sẵn, KHÔNG train. Chỉ đăng ký 1–3 ảnh/người (tối thiểu 1), so khớp embedding theo ngưỡng. Thư viện mở (OpenCvSharp / ONNX Runtime + https://github.com/deepinsight/insightface) |
-| Giọng nói |  Whisper.net (tiếng Việt, offline), bấm nút để nói, hiểu lệnh bằng luật từ khóa |
+| Giọng nói |  Zipformer-vi qua sherpa-onnx (tiếng Việt, offline, đổi từ Whisper.net ngày 17/12), bấm nút để nói, hiểu lệnh bằng luật từ khóa |
 | CSDL |  SQLite trên laptop |
 | Camera |  Webcam USB cắm laptop |
 | Mạch |  Giữ breadboard đến S3; đầu S4 chuyển sang PCB đục lỗ (header cái, terminal vít, tụ lọc cho servo) |
@@ -65,7 +65,7 @@ Webcam và micro ──► App C# tại nhà ◄──► Mosquitto ◄──►
 ```
 App C# nhận lệnh từ Blynk qua HTTPS và chuyển qua bộ điều phối để áp dụng quyền và quy tắc an toàn theo nguồn lệnh. App phản chiếu trạng thái ESP32 từ Mosquitto lên dashboard. Gas → còi và quạt hút vẫn xử lý tại chỗ trên ESP32.
 
-## 6. Phần cứng đã có từ đồ án chuyên ngành (firmware SmartHome_ESP32.ino V2.5)
+## 6. Phần cứng kế thừa và firmware V3.0-S6c
 
 ESP32-WROOM-32U 38 chân. Pinout:
 - Vào: DHT11 GPIO4, MQ-2 GPIO35, PIR GPIO34, TTP223 phòng khách GPIO36, phòng ngủ GPIO39, AS608 UART2 RX16/TX17, keypad hàng 13/12/14/27 cột 26/25/33/32.
@@ -73,7 +73,7 @@ ESP32-WROOM-32U 38 chân. Pinout:
 - Gần hết GPIO dùng được. GPIO2 và GPIO12 là chân strapping.
 - Đã có: máy trạng thái gas An toàn → Cảnh báo (≥1800) → Thông gió (≤1500, quạt thêm 30 s); cửa vân tay + PIN, sai 3 lần khóa tạm 10 s, tự đóng sau 5 s, menu Admin (Master PIN); PIR bật đèn hành lang 10 s; khởi động tắt hết relay; chạy offline khi không có Wi-Fi.
 - (Bản V2.5, đã gỡ khỏi firmware từ S6b) Blynk dùng: V0 mở cửa, V1 nhiệt độ, V2 độ ẩm, V3 gas, V4 đèn PK, V5 đèn HL, V6 đèn PN, V7 quạt, V8 trạng thái cửa, event "bao_dong".
-- V2.5 đọc cấu hình Wi-Fi/Blynk từ `secrets.h`. S6a đã đổi log khi nạp PIN, giữ log từng phím để test keypad và giữ Master PIN ở vị trí hiện tại. Còn thử trên ESP32. Nút mở cửa trên app C# V3.0 hỏi lại mật khẩu tài khoản (chốt 13/12). V0 trên Blynk được miễn PIN theo kế hoạch. Cả hai vẫn chịu kiểm tra hạn lệnh và khóa tạm.
+- V3.0-S6c đọc Wi-Fi và địa chỉ Mosquitto từ `secrets.h`. Nút mở cửa trên app C# hỏi lại mật khẩu tài khoản (chốt 13/12). Lệnh mở cửa qua MQTT vẫn chịu kiểm tra giờ NTP, hạn lệnh và khóa tạm. [Cấu hình Wi-Fi và MQTT](README.md#cấu-hình-wi-fi-và-mqtt)
 
 ## 7. Kế hoạch sprint
 
@@ -110,7 +110,7 @@ Kịch bản: (1) chủ nhà về, (2) người lạ, (3) ảnh giả, (4) giọ
 
 1. **Xác định một việc.** Đọc hiện trạng và nêu mục tiêu, file hoặc mục được sửa, rủi ro, thứ tự thực hiện và tiêu chí nghiệm thu. Ghi các phát hiện ngoài phạm vi để xử lý riêng.
 2. **Duyệt trước khi sửa.** Trình phương án và chờ người dùng duyệt trước khi sửa code, tài liệu, cấu hình hoặc chạy triển khai. Trong lúc chờ, chỉ đọc, phân tích và làm rõ. Khi có phương án khác nhau ảnh hưởng đến kiến trúc, hành vi hoặc phạm vi, nêu ưu nhược điểm để người dùng chọn.
-3. **Đọc đúng ngữ cảnh.** Dùng README để nạp và kiểm tra V2.5, đặc tả để đối chiếu yêu cầu, kế hoạch V3.0 để xem thứ tự triển khai. Chỉ lấy đoạn code, tài liệu và log cần cho việc đang làm. Che thông tin bí mật và dữ liệu nhận diện cá nhân khi dùng ví dụ hoặc chia sẻ log.
+3. **Đọc đúng ngữ cảnh.** Dùng README để nạp và kiểm tra firmware MQTT V3.0-S6c, đặc tả để đối chiếu yêu cầu, kế hoạch V3.0 để xem các mốc triển khai. Chỉ lấy đoạn code, tài liệu và log cần cho việc đang làm. Che thông tin bí mật và dữ liệu nhận diện cá nhân khi dùng ví dụ hoặc chia sẻ log.
 4. **Sửa từng phần và kiểm chứng.** Mỗi phần có một phạm vi, một cách kiểm tra và kết quả trước khi chuyển sang phần kế tiếp. Ghi rõ kết quả đọc code, kết quả chạy thử và phần còn chờ thiết bị. Với cửa, gas và mất kết nối, cần thử trên ESP32 trước khi đánh dấu đã kiểm chứng trên mạch.
 5. **Bàn giao gọn.** Khi đổi việc hoặc mở chat mới, ghi quyết định đã chốt, thay đổi đã làm, kết quả kiểm tra và việc tiếp theo. Cập nhật quyết định đã duyệt vào tài liệu đang quản lý nội dung đó. Chỉ tạo mẫu hoặc skill khi công việc đã lặp lại và quy trình đã ổn định.
 6. Chỉ commit hoặc push khi người dùng yêu cầu.

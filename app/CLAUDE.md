@@ -14,7 +14,8 @@
 - **Mọi lệnh điều khiển thiết bị đi qua bộ điều phối** (`Services/DieuPhoi`), ghi `nhat_ky_lenh`. Không gửi MQTT thẳng từ ViewModel.
 
 ## 2. Luồng và hiệu năng
-- Không chặn luồng UI: MQTT, DB, camera, Whisper chạy `async` hoặc nền.
+- Giữ UI phản hồi trong lúc chạy MQTT, DB, camera và nhận dạng giọng nói. Dùng `async` hoặc tác vụ nền.
+- Nhận dạng giọng nói offline bằng Zipformer-vi int8 2025-04-20 qua Sherpa-ONNX. `ZipformerService` chạy trên CPU và nạp model ở nền. [Hướng dẫn giọng nói](../docs/huong-dan-giong-noi.md)
 - Cập nhật UI từ luồng nền qua `Dispatcher` (hoặc để ViewModel nhận sự kiện rồi `Dispatcher.InvokeAsync`).
 - Cấm `.Result`, `.Wait()`. Cấm `async void` trừ hàm xử lý sự kiện.
 - Camera xử lý 5–10 khung/giây, không xử lý mọi khung.
@@ -65,7 +66,7 @@
 
 ## 9. Bảo mật
 - Không ghi PIN, mật khẩu, token, embedding vào log.
-- Mật khẩu băm PBKDF2 (`Rfc2898DeriveBytes.Pbkdf2`). PIN lưu mã hóa DPAPI.
+- Mật khẩu tài khoản được băm PBKDF2 (`Rfc2898DeriveBytes.Pbkdf2`). Token Blynk được mã hóa DPAPI khi lưu vào `settings.json`. PIN cửa lưu trong `Preferences` trên ESP32.
 - Không copy code, server, API key, SDK của công ty (CLAUDE.md gốc §4).
 
 ## 10. Kích thước file và hàm

@@ -40,18 +40,56 @@ public static class SoKhop
         return tot is not null && diemTot >= nguong ? tot : null;
     }
 
-    // Lay mau giong nhat (mot nguoi co nhieu mau thi lay mau cao nhat). Duoi nguong van tra ten
-    // nguoi gan nhat de ghi log, nhung Khop = false. Khong co mau nao: NguoiDungId = null.
-    public static KetQuaSoKhop TimNguoiGiongNhat(float[] e, IReadOnlyList<MauKhuonMat> mau, double nguong)
+    // Nhung nguoi co mat trung voi nguoi khac: Id -> mau cua nguoi trung giong nhat. Trung thi ca hai deu co mat.
+    public static IReadOnlyDictionary<int, MauKhuonMat> TimCacNguoiTrung(IReadOnlyList<MauKhuonMat> mau, double nguong)
     {
-        MauKhuonMat? tot = null;
-        float diemTot = float.MinValue;
-        foreach (var m in mau)
+        var trung = new Dictionary<int, (MauKhuonMat Voi, float Diem)>();
+        for (int i = 0; i < mau.Count; i++)
         {
-            float diem = DoGiong(e, m.Embedding);
-            if (diem > diemTot) (tot, diemTot) = (m, diem);
+            for (int j = i + 1; j < mau.Count; j++)
+            {
+                if (mau[i].NguoiDungId == mau[j].NguoiDungId) continue;
+                float diem = DoGiong(mau[i].Embedding, mau[j].Embedding);
+                if (diem < nguong) continue;
+                Ghi(mau[i].NguoiDungId, mau[j], diem);
+                Ghi(mau[j].NguoiDungId, mau[i], diem);
+            }
         }
-        if (tot is null) return new KetQuaSoKhop(null, null, 0, false);
-        return new KetQuaSoKhop(tot.NguoiDungId, tot.TenDangNhap, diemTot, diemTot >= nguong) { HoTen = tot.HoTen, DuocMoCua = tot.DuocMoCua };
+        return trung.ToDictionary(t => t.Key, t => t.Value.Voi);
+
+        void Ghi(int id, MauKhuonMat voi, float diem)
+        {
+            if (!trung.TryGetValue(id, out var cu) || diem > cu.Diem) trung[id] = (voi, diem);
+        }
+    }
+
+    // Moi nguoi lay mau giong nhat cua ho, roi chon nguoi diem cao nhat. Duoi nguong van tra ten nguoi
+    // gan nhat de ghi log, nhung Khop = false. Khong co mau nao: NguoiDungId = null.
+    // mau gom ca nguoi bi trung mat, de ho khong bi coi la nguoi la.
+    public static KetQuaSoKhop ChonNguoi(float[] e, IReadOnlyList<MauKhuonMat> mau,
+        IReadOnlyDictionary<int, MauKhuonMat> trung, CauHinhNhanDien cauHinh)
+    {
+        var xepHang = mau
+            .Select(m => (Mau: m, Diem: DoGiong(e, m.Embedding)))
+            .GroupBy(x => x.Mau.NguoiDungId)
+            .Select(g => g.MaxBy(x => x.Diem))
+            .OrderByDescending(x => x.Diem)
+            .Take(2)
+            .ToList();
+        if (xepHang.Count == 0) return new KetQuaSoKhop(null, null, 0, false);
+
+        var (tot, diem) = xepHang[0];
+        bool duNguong = diem >= cauHinh.Nguong;
+        var lyDo = LyDoKhongChon.Khong;
+        if (duNguong && trung.ContainsKey(tot.NguoiDungId)) lyDo = LyDoKhongChon.TrungHoSo;
+        else if (duNguong && xepHang.Count > 1 && diem - xepHang[1].Diem < cauHinh.KhoangCachToiThieu)
+            lyDo = LyDoKhongChon.SatNguoiKhac;
+
+        return new KetQuaSoKhop(tot.NguoiDungId, tot.TenDangNhap, diem, duNguong && lyDo == LyDoKhongChon.Khong)
+        {
+            HoTen = tot.HoTen,
+            DuocMoCua = tot.DuocMoCua,
+            LyDo = lyDo,
+        };
     }
 }

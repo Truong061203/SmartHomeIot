@@ -8,7 +8,9 @@ Luật code: [app/CLAUDE.md](../app/CLAUDE.md). Thiết kế màn hình: canvas 
 
 ---
 
-## 0. Hiện trạng (14/12)
+## 0. Mốc khi lập kế hoạch (14/12/2026)
+
+Bảng dưới ghi trạng thái ngày lập kế hoạch. App hiện đã có kết nối MQTT qua Mosquitto, đồng bộ Blynk qua HTTPS và nhận dạng tiếng Việt offline bằng Zipformer. Xem các mục B14, B20 và B22 để đối chiếu phần triển khai.
 
 | Phần | Tình trạng |
 |---|---|
@@ -47,7 +49,7 @@ Tạo bằng `EnsureCreated()` lúc khởi động (đồ án, không dùng migr
 | `nhat_ky_lenh` | `Id`, `MaLenh string` (`L-0001`), `ThoiGianGui DateTime`, `ThoiGianPhanHoi DateTime?`, `ThoiGianMs int?`, `NguoiDungId int?`, `Nguon NguonLenh`, `ThietBi ThietBi`, `Lenh string` (`ON`/`OFF`/`OPEN`), `KetQua KetQuaLenh`, `LyDo string?` | `ThoiGianMs` = phản hồi − gửi, số liệu cho báo cáo |
 | `canh_bao` | `Id`, `ThoiGian`, `Loai LoaiCanhBao`, `NoiDung string`, `Anh string?`, `DaXem bool` | |
 | `cam_bien` | `Id`, `ThoiGian`, `NhietDo double`, `DoAm double`, `Gas int`, `TrangThaiGas string` | Lưu 1 bản/phút |
-| `cai_dat` | `Khoa string` (PK), `GiaTri string` | Khóa dùng: xem 1.4 |
+| `cai_dat` | `Khoa string` (PK), `GiaTri string` | Cấu hình đang dùng xem mục 1.4 |
 
 Enum (lưu dạng chuỗi bằng `HasConversion<string>()`, đặt ở `Models/`):
 
@@ -70,7 +72,7 @@ Enum (lưu dạng chuỗi bằng `HasConversion<string>()`, đặt ở `Models/`
 - Khung trên Kiosk/Camera chỉ 2 loại: **xanh** "Tên · %" khi khớp, **đỏ** "Unknown" khi không khớp. Không có khung "Người lạ" riêng.
 
 ### 1.4 Cài đặt
-Giữ `appsettings.json` là mặc định. Bảng `cai_dat` ghi đè khi Admin đổi trên màn Cài đặt (A4-05). Khóa: `NhanDien.Nguong`, `NhanDien.SoKhungLienTiep`, `NhanDien.ChoGiay`, `NhanDien.NguoiLaGiay`, `Mqtt.Broker`, `Mqtt.Cong`, `Mqtt.TaiKhoan`, `Mqtt.MatKhau` (DPAPI), `Cua.PinChung` (DPAPI), `Blynk.Token` (DPAPI).
+App đọc địa chỉ và cổng Mosquitto từ `Mqtt:BrokerIp` và `Mqtt:Port` trong `appsettings.json`. Màn Kết nối hiển thị địa chỉ này. Các tham số đã chỉnh trong app, danh sách camera và token Blynk lưu trong `data/settings.json` (hoặc thư mục dữ liệu đã cấu hình). Token Blynk được mã hóa bằng DPAPI. ESP32 lưu PIN cửa trong `Preferences`.
 
 ### 1.5 MQTT (theo firmware V3.0-S6c, file `.ino` là chuẩn)
 
@@ -80,13 +82,14 @@ Giữ `appsettings.json` là mặc định. Bảng `cai_dat` ghi đè khi Admin 
 | `home/den/{phongkhach,phongngu,hanhlang}/set` | app → ESP32 | `ON` / `OFF` |
 | `home/den/{…}/state`, `home/quat/state` | ESP32 → app, retained | `ON` / `OFF` |
 | `home/quat/set` | app → ESP32 | `ON` / `OFF` |
-| `home/moitruong` | ESP32 → app, mỗi 5 s | `{"t":28.5,"h":70,"gas":900,"gas_state":"AN_TOAN"}` |
+| `home/moitruong` | ESP32 → app, retained, mỗi 5 s | `{"t":28.5,"h":70,"gas":900,"gas_state":"AN_TOAN"}`. App dùng bản tin nhận trực tiếp để cập nhật số đo mới nhất |
 | `home/cua/set` | app → ESP32 | `{"cmd":"OPEN","by":"<ten_dang_nhap>","ts":<epoch giây UTC>}` (không có PIN) |
 | `home/cua/state` | ESP32 → app, retained | `MO` / `DONG` |
 | `home/cua/ketqua` | ESP32 → app | `{"by":"..","kq":"OK|TRE|KHOA_TAM|DANG_MO|CHUA_CO_GIO|THIEU_TS|LENH_SAI"}` |
 | `home/cua/pin/set` | app → ESP32 | `{"loai":"CUA","old":"..","new":"..","by":"..","ts":..}` |
 | `home/cua/pin/ketqua` | ESP32 → app | `{"by":"..","loai":"..","kq":"OK|SAI_PIN_CU|KHOA_TAM|TRE|..."}` |
-| `home/cua/pin/sukien` | ESP32 → app | `{"loai":"..","nguon":"KEYPAD"}` |
+| `home/cua/pin/sukien` | ESP32 phát | `{"loai":"..","nguon":"KEYPAD"}`. App hiện xử lý phản hồi đổi PIN qua `home/cua/pin/ketqua` |
+| `home/canhbao` | ESP32 → app, không retained | `{"type":"GAS"|"DOT_NHAP","ts":...}`. App dùng `DOT_NHAP` từ topic này và theo dõi gas từ `home/moitruong` |
 
 Mỗi lệnh thiết bị: app chờ `state`/`ketqua` tối đa **3 s**; quá thì `KetQua = KhongPhanHoi`.
 
@@ -229,11 +232,11 @@ Ký hiệu: **Vào** = cần có sẵn trước khi làm; **Ra** = file/lớp/h�
 - **Vào:** mục 1.5, MQTTnet 5.
 - **Ra:** `Services/Interfaces/IMqttService.cs` + `Services/Mqtt/MqttService.cs` (Singleton, Hosted, `IAsyncDisposable`):
   - `bool DaKetNoi`, `bool Esp32Online`
-  - `Task GuiAsync(string topic, string payload)` (QoS 0, không retained)
-  - Sự kiện `CoTin(string topic, string payload)`, `TrangThaiThayDoi`
+  - `Task<bool> GuiAsync(string topic, string payload, CancellationToken ct = default)`. App yêu cầu QoS 1, không retained. Kết quả gửi broker và xác nhận từ ESP32 là hai bước riêng.
+  - Sự kiện `TrangThaiDoi`, `CoTrangThaiMoi`, `CoKetQuaCua`, `CoKetQuaPin` và `CoDotNhap`.
   - Tự kết nối lại mỗi 5 s; log lần đầu Warning, sau Debug, khôi phục Information kèm thời gian mất và số lần thử.
   - `Services/Mqtt/MqttPayload.cs`: đọc/ghi JSON `moitruong`, `cua/set`, `cua/ketqua`.
-  - `Services/Interfaces/ITrangThaiNhaService.cs`: giữ trạng thái thật mới nhất (đèn, quạt, cửa, môi trường, online) cho mọi màn đọc; ghi `cam_bien` mỗi 1 phút.
+  - `IMqttService` cung cấp trạng thái đèn, quạt, cửa, môi trường và online. Dùng `TrangThaiTuEsp32` khi cần trạng thái đèn/quạt nhận từ mạch, kể cả khi bật chế độ mô phỏng.
 - **Đạt khi:** tắt Mosquitto → app log Warning 1 lần, bật lại → Information. Rút điện ESP32 → Shell hiện Offline trong vòng thời gian keep-alive.
 - **Test:** `MqttPayload` đọc đúng/sai định dạng (sai thì trả null, không ném).
 
@@ -264,19 +267,19 @@ TC-01, TC-02, TC-06, lệnh trễ, khóa tạm. Ghi kết quả vào Sheet tab T
 ### A4 — Thiết bị, giọng nói, từ xa, cài đặt
 
 #### B19. Màn Thiết bị và Tổng quan thật (A4-01)
-- **Vào:** B14 `ITrangThaiNhaService`, B15.
+- **Vào:** trạng thái thiết bị từ `IMqttService` (B14) và bộ điều phối (B15).
 - **Ra:** thay mockup B6. Ô thiết bị hiện "Đang gửi…" đến khi có `state`; offline thì khóa nút; Khách chỉ bấm được đèn PK. Biểu đồ 24 giờ từ `cam_bien`.
 - **Đạt khi:** bấm nút → relay đổi; bấm công tắc chạm trên mạch → app đổi theo.
 
 #### B20. Giọng nói (A4-02)
-- **Vào:** Whisper.net + model `ggml-base` hoặc `small` (tải về `app/models/whisper/`, không commit), micro.
+- **Vào:** micro và Zipformer-vi int8 2025-04-20 qua Sherpa-ONNX. Đặt model trong `app/models/zipformer-vi-2025/`. [Cài đặt giọng nói offline](huong-dan-giong-noi.md)
 - **Ra:**
-  - `Services/Voice/GhiAmService.cs` (NAudio, 16 kHz mono) giữ nút để nói.
-  - `Services/Voice/HieuLenh.cs` (thuần): `LenhGiongNoi? Hieu(string cauNoi)` → (hành động, thiết bị) hoặc câu hỏi cảm biến; bỏ dấu, chữ thường, từ khóa "bật/mở" + "tắt" + "đèn phòng khách/ngủ/hành lang/tất cả", "quạt", "nhiệt độ/độ ẩm/gas". "mở cửa" → trả `TuChoiMoCua`.
-  - Màn Giọng nói theo canvas: câu nghe được + kết quả.
-  - Ghi `ThoiGianMs` từ lúc nhả nút đến lúc relay báo `state`.
+  - `GhiAmService` thu bằng NAudio, 16 kHz mono. Bấm mic hoặc Space để bắt đầu, bấm lại để gửi ngay hoặc để app tự dừng sau khoảng 800 ms im lặng.
+  - `ZipformerService` nạp model ở nền và nhận dạng trên CPU. `HieuLenh` phân tích ý định, thiết bị và vị trí, giữ dấu tiếng Việt và hỗ trợ hỏi lại theo ngữ cảnh. Lệnh mở cửa bằng giọng nói trả `TuChoiMoCua`.
+  - Màn Giọng nói hiển thị câu nghe được và kết quả. Phản hồi Hoài My phát từ WAV đóng gói cùng app.
+  - Log ghi riêng thời gian thu và nhận dạng. Khi đo từ lúc người dùng nói tới lúc relay đổi, cần ghi thêm thời điểm nhận `state` trên mạch thật.
 - **Đạt khi:** 4 lệnh: bật/tắt đèn phòng khách, bật/tắt quạt, đúng ≥ 8/10 lần trong phòng yên tĩnh.
-- **Test (bắt buộc):** `HieuLenh` với 10–15 câu mẫu, có câu sai chính tả kiểu Whisper ("bậc đèn phòng khách").
+- **Test (bắt buộc)**. Kiểm tra câu tự nhiên, lỗi nhận dạng như “bậc đèn phòng khách”, câu phủ định, thiếu thông tin và trả lời theo ngữ cảnh.
 - **Cắt nếu trễ:** còn 2–3 lệnh.
 
 #### B21. Cảnh báo và Lịch sử (A4-03)
@@ -285,13 +288,13 @@ TC-01, TC-02, TC-06, lệnh trễ, khóa tạm. Ghi kết quả vào Sheet tab T
 - **Đạt khi:** gas, người lạ, ESP32 offline đều hiện popup và có trong danh sách.
 
 #### B22. Blynk (A4-04)
-- **Vào:** token Blynk trong `cai_dat` (DPAPI), HTTPS API của Blynk.
-- **Ra:** `Services/Blynk/BlynkService.cs` (Hosted): đọc V0, V4–V7 mỗi 1 s; giá trị đổi → `GuiAsync(Remote, ...)`; trạng thái thật từ `ITrangThaiNhaService` đẩy lên V1–V9 (V9 = ESP32 online); event `bao_dong` khi gas Cảnh báo, người lạ, đột nhập (mỗi loại cách 60 s). Cách tạo dashboard: [blynk-dashboard.md](blynk-dashboard.md). Mất Internet → log Warning 1 lần, bỏ lệnh cũ khi có lại.
+- **Vào:** token Blynk đã mã hóa DPAPI trong `settings.json` và HTTPS API của Blynk.
+- **Ra:** `BlynkService` đọc V0, V4–V7 qua HTTPS rồi chờ 1 giây sau mỗi vòng. Thay đổi giá trị được gửi qua bộ điều phối với nguồn `Remote`. App lấy số đo và trạng thái từ `IMqttService` để đồng bộ V1–V9. V9 chỉ sáng khi app kết nối broker và ESP32 online. Sự kiện `bao_dong` được giới hạn 60 giây theo từng loại. Sau khi kết nối lại, app dùng lần đọc đầu làm mốc và xử lý các thay đổi sau đó. [Hướng dẫn dashboard](blynk-dashboard.md)
 - **Đạt khi:** điện thoại 4G bấm đèn → relay đổi; V0 → cửa mở (vẫn qua kiểm `ts` và khóa tạm).
 
 #### B23. Cài đặt và Kết nối (A4-05)
-- **Vào:** bảng `cai_dat`, mục 1.4, topic `home/cua/pin/set`.
-- **Ra:** trang Cài đặt (ngưỡng, số khung, cooldown, thư mục dữ liệu, PIN chung); trang Kết nối (broker, token Blynk, trạng thái MQTT/Blynk/ESP32). Đổi PIN chung: hỏi PIN cũ → gửi `pin/set` → hiện `kq`; lưu PIN mới DPAPI khi `OK`. Phần Wi-Fi qua USB: làm nếu kịp, không thì mockup.
+- **Vào:** cấu hình ở mục 1.4 và các topic `home/cua/pin/set`, `home/cua/pin/ketqua`.
+- **Ra:** trang Cài đặt cho phép đổi PIN cửa. App gửi PIN hiện tại và PIN mới qua MQTT, rồi hiện kết quả từ ESP32. Màn Kết nối hiển thị broker và trạng thái MQTT, Blynk, ESP32, đồng thời cho phép kiểm tra và lưu token Blynk. Cấu hình Wi-Fi ESP32 qua USB thuộc kế hoạch.
 - **Đạt khi:** đổi ngưỡng có hiệu lực ngay không cần khởi động lại; đổi PIN chung → keypad dùng PIN mới.
 
 #### B24–B26. Chỉ làm nếu kịp
@@ -319,7 +322,7 @@ Chống giả mạo chớp mắt (A4-06), firmware S6d (A4-07), hàn PCB (A4-08)
 | 1 | Đặc tả 4.2 có khung **vàng** "Không có quyền"; quyết định 14/12 chỉ còn xanh/đỏ | Khung vẫn xanh (đã nhận ra), dòng chữ dưới báo "Không có quyền mở cửa" theo K15/K17 — chốt ở B17 |
 | 2 | Đặc tả 4.8 ghi ESP32 bỏ lệnh cũ hơn **5 s**; firmware `HAN_LENH_TU_XA` = **10 s** | Theo firmware (10 s), sửa đặc tả |
 | 3 | Đặc tả §2, 4.4 ghi "mở cửa từ app nhập PIN"; chốt 13/12 là **mật khẩu tài khoản** | Theo chốt 13/12, sửa đặc tả |
-| 4 | Kế hoạch firmware §4 bảng topic còn `home/cua/lenh`, `trangthai`; firmware dùng `home/cua/set`, `state`, `ketqua` | Theo firmware (mục 1.5 file này), sửa bảng cũ |
+| 4 | Topic mở cửa giữa các bản tài liệu | Đã đồng bộ theo sketch dùng `home/cua/set`, `home/cua/state` và `home/cua/ketqua` |
 | 5 | Người lạ: đặc tả "quá 5 s", CLAUDE.md §8 "quá N lần" | Dùng thời gian 5 s (`NguoiLaGiay`) |
 
 ## 4. Thứ tự và phụ thuộc

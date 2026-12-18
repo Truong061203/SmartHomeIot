@@ -25,9 +25,22 @@ public sealed class KhuonMatService(
     // Anh tu dien thoai rat lon; thu nho truoc khi tim mat va luu
     private const int CanhLonToiDa = 1280;
 
-    private IReadOnlyList<MauKhuonMat> _cacMau = [];
+    // Thay ca cum mot lan de thread nhan dien khong doc phai nua cu nua moi
+    private sealed record BoMau(IReadOnlyList<MauKhuonMat> TatCa, IReadOnlyList<MauKhuonMat> HoatDong,
+        IReadOnlyDictionary<int, MauKhuonMat> Trung);
 
-    public IReadOnlyList<MauKhuonMat> CacMau => Volatile.Read(ref _cacMau);
+    private BoMau _boMau = new([], [], new Dictionary<int, MauKhuonMat>());
+
+    public KetQuaSoKhop ChonNguoi(float[] embedding)
+    {
+        var bo = Volatile.Read(ref _boMau);
+        return SoKhop.ChonNguoi(embedding, bo.HoatDong, bo.Trung, nhanDien.Value);
+    }
+
+    public IReadOnlyDictionary<int, MauKhuonMat> CacNguoiTrung => Volatile.Read(ref _boMau).Trung;
+
+    public MauKhuonMat? TimTrung(float[] embedding, int boQuaId) =>
+        SoKhop.TimTrung(embedding, Volatile.Read(ref _boMau).TatCa, boQuaId, nhanDien.Value.NguongChanTrung);
 
     public string? DuongDanAnhDaiDien(string tenDangNhap)
     {
@@ -39,15 +52,33 @@ public sealed class KhuonMatService(
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var dong = await db.KhuonMat
-            .Join(db.NguoiDung.Where(n => n.DangHoatDong), k => k.NguoiDungId, n => n.Id,
-                (k, n) => new { n.Id, n.TenDangNhap, n.HoTen, n.DuocMoCua, k.Embedding })
+            .Join(db.NguoiDung, k => k.NguoiDungId, n => n.Id,
+                (k, n) => new { n.Id, n.TenDangNhap, n.HoTen, n.DuocMoCua, n.DangHoatDong, k.Embedding })
             .ToListAsync();
-        var moi = dong
-            .Select(d => new MauKhuonMat(d.Id, d.TenDangNhap, d.DuocMoCua, MemoryMarshal.Cast<byte, float>(d.Embedding).ToArray(), d.HoTen))
+        var tatCa = dong
+            .Select(d => (d.DangHoatDong, Mau: new MauKhuonMat(d.Id, d.TenDangNhap, d.DuocMoCua,
+                MemoryMarshal.Cast<byte, float>(d.Embedding).ToArray(), d.HoTen)))
             .ToList();
-        Volatile.Write(ref _cacMau, moi);
-        logger.LogInformation("Đã nạp {SoMau} mẫu khuôn mặt của {SoNguoi} thành viên", moi.Count,
-            moi.Select(m => m.NguoiDungId).Distinct().Count());
+        var hoatDong = tatCa.Where(x => x.DangHoatDong).Select(x => x.Mau).ToList();
+        var trung = SoKhop.TimCacNguoiTrung(hoatDong, nhanDien.Value.NguongChanTrung);
+        var dungDuoc = hoatDong.Where(m => !trung.ContainsKey(m.NguoiDungId)).ToList();
+        var cu = Interlocked.Exchange(ref _boMau, new BoMau(tatCa.Select(x => x.Mau).ToList(), hoatDong, trung));
+        GhiLogTrung(cu.Trung, trung);
+        logger.LogInformation("Đã nạp {SoMau} mẫu khuôn mặt của {SoNguoi} thành viên", dungDuoc.Count,
+            dungDuoc.Select(m => m.NguoiDungId).Distinct().Count());
+    }
+
+    // Nap lai rat nhieu lan, chi ghi log khi cap trung thay doi
+    private void GhiLogTrung(IReadOnlyDictionary<int, MauKhuonMat> cu, IReadOnlyDictionary<int, MauKhuonMat> moi)
+    {
+        foreach (var (id, voi) in moi)
+        {
+            if (cu.TryGetValue(id, out var truoc) && truoc.NguoiDungId == voi.NguoiDungId) continue;
+            logger.LogWarning("Ngừng nhận diện thành viên {Id} vì trùng mặt với {TenDangNhap}, cần đăng ký lại ảnh",
+                id, voi.TenDangNhap);
+        }
+        foreach (int id in cu.Keys.Where(id => !moi.ContainsKey(id)))
+            logger.LogInformation("Thành viên {Id} không còn trùng mặt với ai", id);
     }
 
     public KetQuaChupMat KiemTra(KhungHinh khung)

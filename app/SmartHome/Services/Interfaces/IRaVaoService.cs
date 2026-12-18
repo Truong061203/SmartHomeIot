@@ -11,6 +11,9 @@ public interface IRaVaoService
     // Ghi mot dong log_ra_vao (mo cua, tu choi thanh vien khong co quyen)
     Task GhiAsync(LogRaVao dong);
 
+    // Ghi canh bao khac nguoi la (gas, dot nhap, offline)
+    Task GhiCanhBaoAsync(CanhBao canhBao);
+
     Task<IReadOnlyList<SuKienGanDay>> GanDayAsync(int soDong);
 
     // Bao khi co dong moi duoc ghi (goi tu thread nen)

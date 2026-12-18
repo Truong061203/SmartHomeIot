@@ -18,9 +18,9 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
     private readonly INhatKyLenhService _nhatKy;
     private readonly IRaVaoService _raVao;
     private readonly ILogger<DieuPhoiService> _logger;
-    private readonly TimeSpan _choPhanHoi;
+    private readonly Func<TimeSpan> _choPhanHoi;
     private readonly Func<TimeSpan> _choGiuaHaiLan;
-    private readonly bool _cheDoMock;
+    private readonly Func<bool> _cheDoMock;
     private readonly SemaphoreSlim _motLenh = new(1, 1);
     private readonly Stopwatch _dongHo = Stopwatch.StartNew();
     private TimeSpan? _lanMoBangMat;
@@ -39,7 +39,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
 
     public event EventHandler<SuKienMoCua>? CoKetQuaMoCua;
 
-    public bool CheDoMock => _cheDoMock;
+    public bool CheDoMock => _cheDoMock();
 
     public void Dispose() => _motLenh.Dispose();
 
@@ -100,7 +100,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
                 _logger.LogWarning(SuKienLog.LenhBiChan, "Gửi lệnh mở cửa thất bại vì mất kết nối broker");
                 return new PhanHoiMoCua(KetQuaMoCua.MatKetNoi);
             }
-            string ma = await cho.Task.WaitAsync(_choPhanHoi, ct);
+            string ma = await cho.Task.WaitAsync(_choPhanHoi(), ct);
             dong.ThoiGianPhanHoi = DateTime.Now;
             dong.ThoiGianMs = (int)(dong.ThoiGianPhanHoi.Value - dong.ThoiGianGui).TotalMilliseconds;
             return DocPhanHoi(yeuCau, ma, dong.ThoiGianMs.Value);
@@ -108,7 +108,7 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
         catch (TimeoutException)
         {
             _logger.LogWarning(SuKienLog.LenhBiChan, "Cửa không phản hồi lệnh mở sau {Ms} ms, mở bằng vân tay hoặc PIN",
-                (int)_choPhanHoi.TotalMilliseconds);
+                (int)_choPhanHoi().TotalMilliseconds);
             return new PhanHoiMoCua(KetQuaMoCua.KhongPhanHoi);
         }
         finally
@@ -171,7 +171,8 @@ public sealed partial class DieuPhoiService : IDieuPhoiService, IDisposable
     }
 }
 
-// Thoi gian lay tu CauHinhMqtt.ChoPhanHoiMs va CauHinhNhanDien.ChoGiay (dang ky trong App.xaml.cs)
+// Thoi gian lay tu CauHinhMqtt.ChoPhanHoiMs va CauHinhNhanDien.ChoGiay (dang ky trong App.xaml.cs).
+// Ca ba la ham de doc lai moi lan dung: sua appsettings.json khi app dang chay thi ap dung ngay.
 // CheDoMock (muc DieuPhoi:CheDoMock trong appsettings.json): bat/tat den, quat van gui khi ESP32 offline, mien la con noi broker.
 // Chi danh cho test khi chua co ESP32, khong anh huong den cua (van phai co ESP32 moi mo).
-public sealed record DieuPhoiCauHinh(TimeSpan ChoPhanHoi, Func<TimeSpan> ChoGiuaHaiLan, bool CheDoMock = false);
+public sealed record DieuPhoiCauHinh(Func<TimeSpan> ChoPhanHoi, Func<TimeSpan> ChoGiuaHaiLan, Func<bool> CheDoMock);

@@ -3,6 +3,7 @@ using System.Net.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SmartHome.Models;
+using SmartHome.Services.DieuPhoi;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
 
@@ -52,6 +53,7 @@ public sealed partial class BlynkService : IBlynkService, IHostedService, IDispo
     {
         _token = MaHoaToken.Giai(_caiDat.Doc().BlynkToken);
         _raVao.CoNguoiLa += KhiCoNguoiLa;
+        _mqtt.CoDotNhap += KhiCoDotNhap;
         _vongLap = Task.Run(() => VongLapAsync(_huy.Token), CancellationToken.None);
         return Task.CompletedTask;
     }
@@ -59,6 +61,7 @@ public sealed partial class BlynkService : IBlynkService, IHostedService, IDispo
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         _raVao.CoNguoiLa -= KhiCoNguoiLa;
+        _mqtt.CoDotNhap -= KhiCoDotNhap;
         await _huy.CancelAsync();
         if (_vongLap is not null) await Task.WhenAny(_vongLap, Task.Delay(2000, CancellationToken.None));
     }
@@ -164,7 +167,7 @@ public sealed partial class BlynkService : IBlynkService, IHostedService, IDispo
         _logger.LogInformation("Lệnh {ThietBi} từ Blynk: {KetQua}", thietBi, kq);
         _daDay[pin] = giaTri;
         _imDen[pin] = DateTime.UtcNow + NghiSauLenh;
-        if (kq != KetQuaDieuKhien.DaGui) _daDay.Remove(pin); // tu choi: day lai trang thai that
+        if (!QuyTacDieuKhien.ThanhCong(kq)) _daDay.Remove(pin); // tu choi, khong phan hoi: day lai trang thai that
     }
 
     private async Task DayTrangThaiAsync(string token, CancellationToken ct)

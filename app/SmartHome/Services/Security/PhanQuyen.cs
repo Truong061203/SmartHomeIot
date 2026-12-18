@@ -39,5 +39,16 @@ public static class PhanQuyen
 
     public static bool DuocMoCuaTuApp(VaiTro vaiTro) => DuocDieuKhien(vaiTro, ThietBi.Cua);
 
+    // Khach khong thay canh bao; Thanh vien chi thay gas va ESP32 offline
+    public static bool ThayCanhBao(VaiTro vaiTro, LoaiCanhBao loai) => vaiTro switch
+    {
+        VaiTro.Admin => true,
+        VaiTro.ThanhVien => loai is LoaiCanhBao.Gas or LoaiCanhBao.Offline,
+        _ => false,
+    };
+
+    public static IReadOnlyList<LoaiCanhBao> LoaiCanhBaoThay(VaiTro vaiTro) =>
+        Enum.GetValues<LoaiCanhBao>().Where(l => ThayCanhBao(vaiTro, l)).ToList();
+
     public static bool XemLichSuTatCa(VaiTro vaiTro) => vaiTro == VaiTro.Admin;
 }

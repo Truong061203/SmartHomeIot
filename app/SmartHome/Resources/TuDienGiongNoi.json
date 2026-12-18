@@ -1,0 +1,93 @@
+{
+  "CamBien": {
+    "NhietDo": [
+      "nhiệt độ",
+      "bao nhiêu độ",
+      "mấy độ",
+      "phòng nóng không",
+      "phòng có nóng không",
+      "trong nhà nóng không",
+      "trong nhà có nóng không",
+      "trời có nóng không"
+    ],
+    "DoAm": [
+      "độ ẩm",
+      "độ ấm bao nhiêu",
+      "độ ấm là bao nhiêu",
+      "độ ấm hiện tại",
+      "không khí có ẩm không",
+      "trong nhà có ẩm không",
+      "phòng có ẩm không"
+    ],
+    "Gas": [
+      "gas",
+      "khí ga",
+      "nồng độ ga",
+      "rò rỉ ga",
+      "rò ga",
+      "ga có rò rỉ không",
+      "gat bao nhiêu",
+      "nồng độ gat",
+      "khí gat"
+    ]
+  },
+  "HanhDong": {
+    "bật": [
+      "bật",
+      "bực",
+      "bất",
+      "bậc"
+    ],
+    "tắt": [
+      "tắt",
+      "tắc",
+      "tác"
+    ],
+    "mở": [
+      "mở"
+    ]
+  },
+  "ViTri": {
+    "phòng khách": [
+      "phòng khách",
+      "phong khách",
+      "phong cách",
+      "phòng cách"
+    ],
+    "phòng ngủ": [
+      "phòng ngủ",
+      "phong ngủ"
+    ],
+    "hành lang": [
+      "hành lang",
+      "hành lan",
+      "hình lên",
+      "hình ra"
+    ]
+  },
+  "ChuaHoTro": [
+    "sân",
+    "ngoài sân",
+    "sân trước",
+    "sân sau",
+    "vệ sinh",
+    "nhà vệ sinh",
+    "phòng vệ sinh",
+    "nhà tắm",
+    "ban công",
+    "nhà xe"
+  ],
+  "NgheGiongQuat": [
+    "qua",
+    "bật qua",
+    "bật quà",
+    "bật quá",
+    "tắt qua",
+    "tắt quà",
+    "tắt quá",
+    "vượt qua",
+    "vượt quá",
+    "phát quà",
+    "phát qua"
+  ]
+}

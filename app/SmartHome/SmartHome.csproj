@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -18,22 +18,33 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SmartHome.Tests" />
     <Resource Include="Resources\Icons\app.ico" />
+    <Resource Include="Resources\Fonts\*.ttf" />
+    <EmbeddedResource Include="Resources/TuDienGiongNoi.json" LogicalName="TuDienGiongNoi.json" />
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Resources/Audio/HoaiMy/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Model nhan dien (khong dua len git) chep canh exe khi build -->
     <None Include="..\models\**\*.onnx" Link="models\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Model Whisper (khong dua len git) chep canh exe khi build; xem docs/huong-dan-whisper.md -->
-    <None Include="..\models\whisper\*.bin" Link="models\whisper\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Chỉ dùng binding .NET và C API x64. Giữ duy nhất ONNX Runtime của Microsoft cho cả mặt và giọng nói. -->
+    <PackageDownload Include="org.k2fsa.sherpa.onnx" Version="[2.0.4]" />
+    <PackageDownload Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="[2.0.4]" />
+    <Reference Include="sherpa-onnx">
+      <HintPath>$(NuGetPackageRoot)/org.k2fsa.sherpa.onnx/2.0.4/lib/net8.0/sherpa-onnx.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <None Include="$(NuGetPackageRoot)/org.k2fsa.sherpa.onnx.runtime.win-x64/2.0.4/runtimes/win-x64/native/sherpa-onnx-c-api.dll"
+          Link="sherpa-onnx-c-api.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../models/zipformer-vi-2025/tokens.txt" Condition="Exists('../models/zipformer-vi-2025/tokens.txt')"
+          Link="models/zipformer-vi-2025/tokens.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="NAudio" Version="2.2.1" />
-    <PackageReference Include="Whisper.net" Version="1.8.1" />
-    <PackageReference Include="Whisper.net.Runtime" Version="1.8.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

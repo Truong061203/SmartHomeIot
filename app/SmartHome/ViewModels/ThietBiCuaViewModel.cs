@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using SmartHome.Helpers;
 using SmartHome.Models;
+using SmartHome.Services.DieuPhoi;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
 using SmartHome.ViewModels.Base;
@@ -65,12 +66,12 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     public string Esp32Chu => Dai.ChuChip;
     public string MqttChu => MqttKetNoi ? "Đang chạy" : "Mất kết nối";
     public bool MatEsp32 => !Esp32Online;
-    public string ChuMatEsp32 => " · trạng thái cập nhật lúc " + _lucCapNhat.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)
-        + (_dv.DieuPhoi.CheDoMock
-            ? ". Chế độ mock: lệnh đèn, quạt vẫn gửi lên broker, công tắc hiện theo lệnh vừa gửi; cửa vẫn khóa."
-            : ". Lệnh từ app tạm khóa; nút chạm, vân tay, keypad vẫn dùng tại chỗ.");
+    public string ChuMatEsp32 => DaiNoiEsp32.ChuMat(_lucThay, _dv.DieuPhoi.CheDoMock
+        ? "Chế độ mock: lệnh đèn, quạt vẫn gửi lên broker, công tắc hiện theo lệnh vừa gửi; cửa vẫn khóa."
+        : "Lệnh từ app tạm khóa; nút chạm, vân tay, keypad vẫn dùng tại chỗ.");
     public string ChuKhoaThietBi => _dv.DieuPhoi.CheDoMock ? "Chế độ mock: lệnh vẫn gửi" : "Không gửi được lệnh khi mất ESP32";
-    private DateTime _lucCapNhat = DateTime.Now;
+    // Lan cuoi thay ESP32 online hoac gui so lieu; null khi chua tung nhan
+    private DateTime? _lucThay;
     private bool _lanDauCapNhat = true;
 
     // Theo vai tro (TB12/TB13): chi Admin thay dai chip; phu de moi vai tro mot cau
@@ -156,7 +157,8 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
         await NapLenhCuoiAsync();
         ThongBao = kq switch
         {
-            KetQuaDieuKhien.DaGui => null,
+            _ when QuyTacDieuKhien.ThanhCong(kq) => null,
+            KetQuaDieuKhien.KhongPhanHoi => "Đã gửi lệnh nhưng ESP32 chưa xác nhận",
             KetQuaDieuKhien.KhongCoQuyen => "Bạn chưa được cấp quyền điều khiển thiết bị này",
             KetQuaDieuKhien.QuatBiKhoa => "Gas đang cảnh báo, quạt giữ bật cho đến khi an toàn",
             _ => "Mất kết nối tới ESP32, chưa gửi được lệnh",
@@ -265,7 +267,7 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
         MqttKetNoi = _dv.Mqtt.DaKetNoi;
         Esp32Online = _dv.Mqtt.Esp32Online;
         DieuKhienDuoc = MqttKetNoi && (Esp32Online || _dv.DieuPhoi.CheDoMock);
-        if (Esp32Online) _lucCapNhat = DateTime.Now;
+        _lucThay = Esp32Online ? DateTime.Now : _lucThay ?? _dv.Mqtt.MoiTruongCuoi?.Luc;
         Dai.Cap(Esp32Online, ChuMatEsp32, _lanDauCapNhat);
         _lanDauCapNhat = false;
         OnPropertyChanged(nameof(Esp32Chu));
@@ -273,7 +275,7 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(MatEsp32));
         OnPropertyChanged(nameof(ChuMatEsp32));
         OnPropertyChanged(nameof(GasCanhBao));
-        string luc = Esp32Online ? "" : _lucCapNhat.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        string luc = Esp32Online ? "" : _lucThay?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "";
         bool doi = false;
         foreach (var d in ThietBiDong)
         {

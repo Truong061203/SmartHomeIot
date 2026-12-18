@@ -15,12 +15,18 @@ public interface IKhuonMatService
     // Thay toan bo anh cu cua nguoi nay bang anh moi (1 anh)
     Task LuuAsync(int nguoiDungId, string tenDangNhap, IReadOnlyList<AnhMatDangKy> cacAnh);
 
-    // Mau khuon mat cua cac thanh vien dang hoat dong, dung de so khop. Doc tu moi thread duoc.
-    IReadOnlyList<MauKhuonMat> CacMau { get; }
+    // Nguoi dang dung truoc camera la ai, chi xet thanh vien dang hoat dong. Goi tu moi thread duoc.
+    KetQuaSoKhop ChonNguoi(float[] embedding);
+
+    // Thanh vien dang hoat dong bi ngung nhan dien vi trung mat: Id -> mau cua nguoi trung
+    IReadOnlyDictionary<int, MauKhuonMat> CacNguoiTrung { get; }
+
+    // Nguoi khac da dang ky mat nay, tinh ca tai khoan dang bi khoa; khong co thi null
+    MauKhuonMat? TimTrung(float[] embedding, int boQuaId);
 
     // Duong dan anh dai dien (01.jpg) cua nguoi nay; null khi chua co anh
     string? DuongDanAnhDaiDien(string tenDangNhap);
 
-    // Doc lai mau tu CSDL; goi luc mo app va sau moi lan doi thanh vien hoac anh dang ky
+    // Doc lai mau tu CSDL; goi luc mo app va sau moi lan doi thanh vien, anh dang ky hoac nguong
     Task NapMauAsync();
 }

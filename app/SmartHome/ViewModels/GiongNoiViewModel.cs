@@ -6,23 +6,26 @@ using Microsoft.Extensions.Logging;
 using SmartHome.Helpers;
 using SmartHome.Models;
 using SmartHome.Services.Interfaces;
+
 using SmartHome.Services.Voice;
 using SmartHome.ViewModels.Base;
 
 namespace SmartHome.ViewModels;
 
-public enum TrangThaiMic { Ranh, DangGhi, DangXuLy, KhongCoMic }
+public enum TrangThaiMic { Ranh, DangGhi, DangXuLy, DangDoc, KhongCoMic }
 
 public sealed record TinNhanGiongNoi(bool CuaNguoiDung, string NoiDung, LoaiTinNhanGiongNoi Loai, IReadOnlyList<string>? Chip = null);
 
 public enum LoaiTinNhanGiongNoi { NguoiDung, ThanhCong, TraLoiCamBien, KhongHieu, TuChoiCua, Esp32MatKetNoi }
 
 public sealed record GiongNoiDichVu(
-    IGhiAmService GhiAm, INhanDangGiongNoiService NhanDang, IDieuPhoiService DieuPhoi, IMqttService Mqtt);
+    IGhiAmService GhiAm, INhanDangGiongNoiService NhanDang, IDieuPhoiService DieuPhoi, IMqttService Mqtt, ILoaService Loa);
 
 public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
 {
-    private const int GiayToiDa = 8;
+    private readonly CancellationTokenSource _dong = new();
+    private readonly NguCanhGiongNoi _nguCanh = new(TimeProvider.System);
+    private bool _daDong;
 
     private readonly GiongNoiDichVu _dv;
     private readonly INhatKyLenhService _nhatKy;
@@ -36,6 +39,14 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private float _mucAmThanh;
     [ObservableProperty] private int _soGiayDaGhi;
     [ObservableProperty] private string? _loiMic;
+
+    [ObservableProperty] private bool _docPhanHoi = true;
+    private Action? _dungDoc;
+
+    partial void OnDocPhanHoiChanged(bool value)
+    {
+        if (!value) _dungDoc?.Invoke();
+    }
 
     public bool CoModel => _dv.NhanDang.CoModel;
 
@@ -53,7 +64,6 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
         _nguoi = phien.HienTai ?? throw new InvalidOperationException("Mở màn Giọng nói khi chưa đăng nhập");
 
         _dv.GhiAm.MucAmThanhDoi += KhiMucAmThanhDoi;
-        _dv.GhiAm.TuDongDung += KhiTuDongDung;
         _dv.Mqtt.TrangThaiDoi += KhiTrangThaiDoi;
         _dongHo.Elapsed += (_, _) => CapNhatSoGiay();
 
@@ -64,48 +74,88 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
     private void KhiTrangThaiDoi(object? sender, EventArgs e) =>
         Application.Current?.Dispatcher.InvokeAsync(CapNhatKetNoi);
 
+    // Lan cuoi thay ESP32 online hoac gui so lieu; null khi chua tung nhan
+    private DateTime? _lucThay;
+
     private void CapNhatKetNoi()
     {
         bool online = _dv.Mqtt.Esp32Online;
-        string luc = DateTime.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _lucThay = online ? DateTime.Now : _lucThay ?? _dv.Mqtt.MoiTruongCuoi?.Luc;
         string khoa = _dv.DieuPhoi.CheDoMock
             ? "Chế độ mock: lệnh bật tắt bằng giọng nói vẫn gửi lên broker"
             : "Lệnh bật tắt bằng giọng nói tạm khóa";
-        Dai.Cap(online, $" · trạng thái cập nhật lúc {luc}. {khoa}; câu hỏi môi trường trả lời bằng số đo gần nhất.", _lanDauCapNhat);
+        Dai.Cap(online, DaiNoiEsp32.ChuMat(_lucThay, $"{khoa}; câu hỏi nhiệt độ, độ ẩm, gas chưa trả lời được khi mất ESP32."), _lanDauCapNhat);
         _lanDauCapNhat = false;
         OnPropertyChanged(nameof(MatEsp32));
     }
 
-    [RelayCommand]
-    private void BatDauGhi()
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task BamMicAsync()
     {
+        if (_daDong) return;
+        if (TrangThai == TrangThaiMic.DangGhi)
+        {
+            _dv.GhiAm.Dung();
+            return;
+        }
         if (TrangThai != TrangThaiMic.Ranh) return;
+        var dangHoi = _nguCanh.LayChoLuotGhi();
+        if (!CoModel)
+        {
+            await TraLoiAsync(new(false, "Thiếu mô hình giọng nói. Kiểm tra thư mục models và cấu hình nhận dạng.",
+                LoaiTinNhanGiongNoi.KhongHieu), "model");
+            return;
+        }
+        float[] mau;
         try
         {
-            _dv.GhiAm.BatDau();
+            _lucBatDauGhi = DateTime.Now;
+            SoGiayDaGhi = 0;
+            TrangThai = TrangThaiMic.DangGhi;
+            _dongHo.Start();
+            mau = await _dv.GhiAm.GhiAsync();
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "GiongNoiViewModel: Không bật được micro");
+            if (_daDong) return;
+            Logger.LogError(ex, "Không ghi được âm thanh");
+            await DocAsync("mic");
             TrangThai = TrangThaiMic.KhongCoMic;
-            LoiMic = "Không bật được micro, kiểm tra quyền truy cập hoặc micro đang được ứng dụng khác dùng";
+            LoiMic = "Không ghi được âm thanh, kiểm tra micro và quyền truy cập";
             return;
         }
-        _lucBatDauGhi = DateTime.Now;
-        SoGiayDaGhi = 0;
-        TrangThai = TrangThaiMic.DangGhi;
-        _dongHo.Start();
+        finally
+        {
+            if (!_daDong) _dongHo.Stop();
+        }
+        if (_daDong) return;
+        Logger.LogInformation("Ghi âm {Ms} ms, còn {Mau} mẫu sau lọc", (DateTime.Now - _lucBatDauGhi).TotalMilliseconds, mau.Length);
+        TrangThai = TrangThaiMic.DangXuLy;
+        await NhanDangAsync(mau, dangHoi);
+        if (_daDong) return;
+        TrangThai = _dv.GhiAm.CoMicro ? TrangThaiMic.Ranh : TrangThaiMic.KhongCoMic;
     }
 
-    [RelayCommand]
-    private Task DungGhiAsync() => TrangThai == TrangThaiMic.DangGhi ? XuLyMauThanhAsync() : Task.CompletedTask;
-
-    // Nut mic: bam de bat dau, bam lai de dung va gui (khong dung press-and-hold vi khong co thu vien Behaviors)
-    [RelayCommand]
-    private Task BamMicAsync()
+    private async Task NhanDangAsync(float[] mau, LenhGiongNoi? dangHoi)
     {
-        if (TrangThai == TrangThaiMic.Ranh) { BatDauGhi(); return Task.CompletedTask; }
-        return DungGhiAsync();
+        await ChayAsync(async () =>
+        {
+            string? cau = mau.Length == 0 ? null : await _dv.NhanDang.ChuyenThanhChuAsync(mau, _dong.Token);
+            if (_daDong) return;
+            bool ngheDuoc = !string.IsNullOrWhiteSpace(cau);
+            if (ngheDuoc) TinNhan.Add(new(true, cau!, LoaiTinNhanGiongNoi.NguoiDung));
+            var lenh = HieuLenh.Hieu(cau, dangHoi);
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("SMARTHOME_THU_MIC") == "1")
+                Logger.LogInformation("Thử mic | nghe={Cau} | chờ={Cho} | hiểu={Lenh} | hỏi lại={HoiLai}",
+                    cau?.ReplaceLineEndings(" "), dangHoi?.HanhDong, lenh, _nguCanh.NenHoiLai(dangHoi, lenh));
+#endif
+            if (_nguCanh.NenHoiLai(dangHoi, lenh)) await HoiLaiAsync(dangHoi!, laHoiLai: true);
+            else if (ngheDuoc) await XuLyLenhAsync(lenh);
+            else await TraLoiAsync(new(false, "Không nghe rõ, bạn thử nói lại nhé", LoaiTinNhanGiongNoi.KhongHieu), "khong_ro");
+        }, "Không xử lý được câu nói, kiểm tra mô hình giọng nói rồi thử lại.");
+        if (_daDong) return;
+        if (Loi != null) await TraLoiAsync(new(false, Loi, LoaiTinNhanGiongNoi.KhongHieu), "loi");
     }
 
     [RelayCommand]
@@ -116,113 +166,78 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
         if (TrangThai == TrangThaiMic.KhongCoMic) LoiMic = "Không tìm thấy micro, kiểm tra lại thiết bị";
     }
 
-    private async void KhiTuDongDung(object? sender, float[] mauThanh)
-    {
-        await Application.Current.Dispatcher.InvokeAsync(async () => await XuLyMauThanhAsync(mauThanh));
-    }
-
-    private Task XuLyMauThanhAsync() => XuLyMauThanhAsync(null);
-
-    private async Task XuLyMauThanhAsync(float[]? mauThanhCoSan)
-    {
-        _dongHo.Stop();
-        var mauThanh = mauThanhCoSan ?? await _dv.GhiAm.DungLaiAsync();
-        TrangThai = TrangThaiMic.DangXuLy;
-
-        await ChayAsync(async () =>
-        {
-            string? cau = await _dv.NhanDang.ChuyenThanhChuAsync(mauThanh);
-            if (string.IsNullOrWhiteSpace(cau))
-            {
-                ThemTinNhan(new TinNhanGiongNoi(false, "Không nghe rõ, bạn thử nói lại nhé", LoaiTinNhanGiongNoi.KhongHieu));
-                return;
-            }
-
-            TinNhan.Add(new TinNhanGiongNoi(true, cau, LoaiTinNhanGiongNoi.NguoiDung));
-            var lenh = HieuLenh.Hieu(cau);
-            await XuLyLenhAsync(lenh);
-        }, "Không xử lý được câu nói, vui lòng thử lại.");
-
-        TrangThai = _dv.GhiAm.CoMicro ? TrangThaiMic.Ranh : TrangThaiMic.KhongCoMic;
-    }
-
     private async Task XuLyLenhAsync(LenhGiongNoi? lenh)
     {
         if (lenh is null)
         {
-            ThemTinNhan(new TinNhanGiongNoi(false, "Chưa hiểu lệnh này, bạn thử nói lại theo mẫu bên phải",
-                LoaiTinNhanGiongNoi.KhongHieu));
+            await TraLoiAsync(new TinNhanGiongNoi(false, "Chưa hiểu lệnh này, bạn thử nói lại theo mẫu bên phải",
+                LoaiTinNhanGiongNoi.KhongHieu), "khong_hieu");
             return;
         }
 
         switch (lenh.HanhDong)
         {
+            case HanhDongGiongNoi.ThieuPhong:
+            case HanhDongGiongNoi.ThieuHanhDong:
+                await HoiLaiAsync(lenh);
+                return;
+            case HanhDongGiongNoi.Huy:
+                await TraLoiAsync(new(false, "Đã hủy, không gửi lệnh nào.", LoaiTinNhanGiongNoi.KhongHieu), "da_huy");
+                return;
+            case HanhDongGiongNoi.NhieuLenh:
+                await TraLoiAsync(new(false, "Bạn hãy nói từng lệnh bật hoặc tắt riêng nhé.", LoaiTinNhanGiongNoi.KhongHieu), "nhieu");
+                return;
             case HanhDongGiongNoi.TuChoiMoCua:
                 await GhiTuChoiMoCuaAsync();
-                ThemTinNhan(new TinNhanGiongNoi(false, "Giọng nói không thể mở cửa, bạn dùng khuôn mặt hoặc keypad",
-                    LoaiTinNhanGiongNoi.TuChoiCua));
+                await TraLoiAsync(new TinNhanGiongNoi(false, "Giọng nói không thể mở cửa, bạn dùng khuôn mặt hoặc keypad",
+                    LoaiTinNhanGiongNoi.TuChoiCua), "cua");
+                return;
+            case HanhDongGiongNoi.ChuaHoTro:
+                await TraLoiAsync(new(false, "Vị trí này chưa có trong hệ thống. Bạn có thể chọn phòng khách, phòng ngủ hoặc hành lang.",
+                    LoaiTinNhanGiongNoi.KhongHieu), "chua_ho_tro");
+                return;
+            case HanhDongGiongNoi.HoiTrangThai:
+                await TraLoiTrangThaiAsync(lenh.ThietBi!.Value);
                 return;
             case HanhDongGiongNoi.HoiCamBien:
-                ThemTinNhan(TraLoiCamBien(lenh.CamBien!.Value));
+                var mt = MatEsp32 || !_dv.Mqtt.DaKetNoi ? null : _dv.Mqtt.MoiTruongCuoi;
+                if (mt != null && (DateTime.Now - mt.Luc).TotalSeconds is < 0 or > 12) mt = null;
+                var loai = lenh.CamBien!.Value;
+                await TraLoiAsync(TraLoiCamBien(loai, mt), CauDoc.CamBien(loai, mt, !MatEsp32));
                 return;
-            default:
+            case HanhDongGiongNoi.Bat:
+            case HanhDongGiongNoi.Tat:
                 await XuLyBatTatAsync(lenh);
                 return;
         }
     }
 
-    private async Task XuLyBatTatAsync(LenhGiongNoi lenh)
+    private Task TraLoiTrangThaiAsync(ThietBi tb)
     {
-        if (!_dv.Mqtt.Esp32Online && !_dv.DieuPhoi.CheDoMock)
+        bool? bat = !MatEsp32 && _dv.Mqtt.DaKetNoi ? _dv.Mqtt.TrangThaiTuEsp32(tb) : null;
+        string ten = TenThietBi(tb);
+        var (chu, am) = bat switch
         {
-            ThemTinNhan(new TinNhanGiongNoi(false, "Mất kết nối tới ESP32, chưa gửi được lệnh",
-                LoaiTinNhanGiongNoi.Esp32MatKetNoi));
-            return;
-        }
-
-        var thietBi = lenh.TatCaDen
-            ? new[] { ThietBi.DenPhongKhach, ThietBi.DenPhongNgu, ThietBi.DenHanhLang }
-            : lenh.ThietBi is { } tb ? [tb] : [];
-
-        if (thietBi.Length == 0)
-        {
-            ThemTinNhan(new TinNhanGiongNoi(false, "Chưa hiểu lệnh này, bạn thử nói lại theo mẫu bên phải",
-                LoaiTinNhanGiongNoi.KhongHieu));
-            return;
-        }
-
-        bool bat = lenh.HanhDong == HanhDongGiongNoi.Bat;
-        var ketQua = KetQuaDieuKhien.DaGui;
-        foreach (var mot in thietBi)
-        {
-            var yeuCau = new YeuCauDieuKhien(_nguoi.Id, _nguoi.TenDangNhap, _nguoi.VaiTro, mot, bat, NguonLenh.Voice);
-            var kq = await _dv.DieuPhoi.DieuKhienAsync(yeuCau);
-            if (kq != KetQuaDieuKhien.DaGui) ketQua = kq;
-        }
-
-        ThemTinNhan(ketQua switch
-        {
-            KetQuaDieuKhien.DaGui => new TinNhanGiongNoi(false, bat ? "Đã bật" : "Đã tắt", LoaiTinNhanGiongNoi.ThanhCong,
-                [.. thietBi.Select(TenThietBi)]),
-            KetQuaDieuKhien.KhongCoQuyen => new TinNhanGiongNoi(false, "Bạn chưa được cấp quyền điều khiển thiết bị này",
-                LoaiTinNhanGiongNoi.KhongHieu),
-            KetQuaDieuKhien.QuatBiKhoa => new TinNhanGiongNoi(false, "Gas đang cảnh báo, quạt giữ bật cho đến khi an toàn",
-                LoaiTinNhanGiongNoi.KhongHieu),
-            _ => new TinNhanGiongNoi(false, "Mất kết nối tới ESP32, chưa gửi được lệnh", LoaiTinNhanGiongNoi.Esp32MatKetNoi),
-        });
+            true => ($"{ten} đang bật theo cập nhật gần nhất từ ESP32.", "trang_thai_bat"),
+            false => ($"{ten} đang tắt theo cập nhật gần nhất từ ESP32.", "trang_thai_tat"),
+            null => ($"Chưa có thông tin trạng thái của {ten.ToLowerInvariant()} từ ESP32.", "chua_ro_trang_thai"),
+        };
+        return TraLoiAsync(new(false, chu, LoaiTinNhanGiongNoi.TraLoiCamBien), am);
     }
 
-    private TinNhanGiongNoi TraLoiCamBien(CamBienHoi camBien)
+    private TinNhanGiongNoi TraLoiCamBien(CamBienHoi camBien, MoiTruong? mt)
     {
-        var mt = _dv.Mqtt.MoiTruongCuoi;
         if (mt is null)
-            return new TinNhanGiongNoi(false, "Chưa có dữ liệu cảm biến", LoaiTinNhanGiongNoi.TraLoiCamBien);
+            return new TinNhanGiongNoi(false, MatEsp32
+                ? "Chưa có dữ liệu cảm biến vì ESP32 đang mất kết nối"
+                : "Chưa có dữ liệu cảm biến", LoaiTinNhanGiongNoi.TraLoiCamBien);
 
+        string luc = "hiện tại";
         string noiDung = camBien switch
         {
-            CamBienHoi.NhietDo => $"Nhiệt độ hiện tại {mt.NhietDo:0.#} độ C",
-            CamBienHoi.DoAm => $"Độ ẩm hiện tại {mt.DoAm:0.#}%",
-            _ => $"Nồng độ gas {mt.Gas}, trạng thái {TenTrangThaiGas(mt.TrangThaiGas)}",
+            CamBienHoi.NhietDo => $"Nhiệt độ {luc} {mt.NhietDo:0.#} độ C",
+            CamBienHoi.DoAm => $"Độ ẩm {luc} {mt.DoAm:0.#}%",
+            _ => $"Nồng độ gas {luc} {mt.Gas}, trạng thái {TenTrangThaiGas(mt.TrangThaiGas)}",
         };
         return new TinNhanGiongNoi(false, noiDung, LoaiTinNhanGiongNoi.TraLoiCamBien);
     }
@@ -257,7 +272,31 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
         LyDo = "Giọng nói không được phép mở cửa",
     });
 
-    private void ThemTinNhan(TinNhanGiongNoi tin) => TinNhan.Add(tin);
+    private async Task TraLoiAsync(TinNhanGiongNoi tin, params string[] doan)
+    {
+        if (_daDong) return;
+        TinNhan.Add(tin);
+#if DEBUG
+        if (Environment.GetEnvironmentVariable("SMARTHOME_THU_MIC") == "1")
+            Logger.LogInformation("Thử mic | phản hồi={Tin}", tin.NoiDung);
+#endif
+        await DocAsync(doan);
+    }
+
+    private async Task DocAsync(params string[] doan)
+    {
+        if (_daDong || !DocPhanHoi) return;
+        var truoc = TrangThai;
+        using var phat = CancellationTokenSource.CreateLinkedTokenSource(_dong.Token);
+        _dungDoc = phat.Cancel;
+        TrangThai = TrangThaiMic.DangDoc;
+        try { await _dv.Loa.PhatAsync(doan, phat.Token); }
+        finally
+        {
+            _dungDoc = null;
+            if (!_daDong) TrangThai = truoc;
+        }
+    }
 
     private void KhiMucAmThanhDoi(object? sender, float mucMoi) =>
         Application.Current?.Dispatcher.InvokeAsync(() => MucAmThanh = mucMoi);
@@ -265,17 +304,22 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
     private void CapNhatSoGiay()
     {
         int giay = (int)(DateTime.Now - _lucBatDauGhi).TotalSeconds;
-        Application.Current?.Dispatcher.InvokeAsync(async () =>
+        Application.Current?.Dispatcher.InvokeAsync(() =>
         {
             SoGiayDaGhi = giay;
-            if (giay >= GiayToiDa && TrangThai == TrangThaiMic.DangGhi) await DungGhiAsync();
+            if (!_daDong && TrangThai == TrangThaiMic.DangGhi && (DateTime.Now - _lucBatDauGhi).TotalSeconds >= 8) _dv.GhiAm.Dung();
         });
     }
 
     public void Dispose()
     {
+        if (_daDong) return;
+        _daDong = true;
+        _nguCanh.Xoa();
+        _dong.Cancel();
+        _dong.Dispose();
+        if (TrangThai == TrangThaiMic.DangGhi) _dv.GhiAm.Dung();
         _dv.GhiAm.MucAmThanhDoi -= KhiMucAmThanhDoi;
-        _dv.GhiAm.TuDongDung -= KhiTuDongDung;
         _dv.Mqtt.TrangThaiDoi -= KhiTrangThaiDoi;
         _dongHo.Dispose();
         Dai.Dispose();

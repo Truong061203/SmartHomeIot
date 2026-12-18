@@ -96,6 +96,9 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
 
     public bool LaNguoiLa => CoHinh && NhanDienHienTai == TrangThaiNhanDien.NguoiLa;
 
+    // Mat cua thanh vien nhung khong chac la ai: khong mo cua, khong goi la nguoi la
+    private bool LaKhongChac => CoHinh && NhanDienHienTai is TrangThaiNhanDien.SatNguoiKhac or TrangThaiNhanDien.TrungHoSo;
+
     // Khung mat theo toa do vung camera (da tinh UniformToFill)
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NhanTren))]
@@ -118,6 +121,7 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
         TrangThaiCamera.CoHinh when TieuDeCua is { } tieuDeCua => tieuDeCua,
         TrangThaiCamera.CoHinh when NhanDienHienTai == TrangThaiNhanDien.NhanRa => $"Xin chào, {_tenNhanRa}",
         TrangThaiCamera.CoHinh when NhanDienHienTai == TrangThaiNhanDien.NguoiLa => "Không nhận ra bạn",
+        TrangThaiCamera.CoHinh when LaKhongChac => "Chưa xác định được bạn",
         TrangThaiCamera.CoHinh => "Sẵn sàng nhận diện",
         TrangThaiCamera.DangMo => "Đang mở camera…",
         _ => "Không tìm thấy camera",
@@ -128,6 +132,8 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
         TrangThaiCamera.CoHinh when !_nhanDien.SanSang => "Mở cửa bằng vân tay hoặc PIN",
         TrangThaiCamera.CoHinh when PhuDeCua is { } phuDeCua => phuDeCua,
         TrangThaiCamera.CoHinh when NhanDienHienTai == TrangThaiNhanDien.NguoiLa => "Hãy dùng vân tay hoặc PIN tại cửa",
+        TrangThaiCamera.CoHinh when NhanDienHienTai == TrangThaiNhanDien.TrungHoSo => "Khuôn mặt thuộc 2 tài khoản, liên hệ Admin",
+        TrangThaiCamera.CoHinh when NhanDienHienTai == TrangThaiNhanDien.SatNguoiKhac => "Hãy dùng vân tay hoặc PIN tại cửa",
         TrangThaiCamera.CoHinh => "Đứng trước camera để mở cửa",
         TrangThaiCamera.DangMo => "Vui lòng chờ",
         _ => "Đang thử kết nối lại… Mở cửa bằng vân tay hoặc PIN",
@@ -175,7 +181,7 @@ public sealed partial class KioskViewModel : ViewModelBase, IDisposable
         if (ketQua.TrangThai == TrangThaiNhanDien.NhanRa) _tenNhanRa = TenHienThi(soKhop!);
         // Mot khung dang xet chen giua (mat mo, quay dau) khong xoa loi chao vua hien
         bool giuLoiChao = ketQua.TrangThai == TrangThaiNhanDien.DangXet
-            && NhanDienHienTai is TrangThaiNhanDien.NhanRa or TrangThaiNhanDien.NguoiLa;
+            && NhanDienHienTai != TrangThaiNhanDien.KhongCoMat;
         if (!giuLoiChao) NhanDienHienTai = ketQua.TrangThai;
     }
 

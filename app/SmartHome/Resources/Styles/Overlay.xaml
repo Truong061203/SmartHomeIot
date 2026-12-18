@@ -141,6 +141,30 @@
     <Setter Property="Margin" Value="0,0,32,64"/>
   </Style>
 
+  <!-- Toast canh bao goc phai tren cua Shell. -->
+  <Style x:Key="ToastCanhBao" TargetType="Border">
+    <Setter Property="Background" Value="{StaticResource BrushCanhBaoNen}"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Width" Value="420"/>
+    <Setter Property="Margin" Value="0,0,0,12"/>
+    <Setter Property="Effect">
+      <Setter.Value>
+        <DropShadowEffect Color="Black" Opacity="0.25" BlurRadius="30" ShadowDepth="12" Direction="270"/>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="DaiMauCanhBao" TargetType="Border">
+    <Setter Property="Width" Value="5"/>
+    <Setter Property="CornerRadius" Value="12,0,0,12"/>
+    <Setter Property="Background" Value="{StaticResource BrushCanhBaoDo}"/>
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding LaVang}" Value="True">
+        <Setter Property="Background" Value="{StaticResource BrushCanhBaoVang}"/>
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
   <Style x:Key="MenuPanel" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
     <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>

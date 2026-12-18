@@ -42,6 +42,11 @@
     <SolidColorBrush x:Key="BrushAlertNew" Color="#FFF8F8"/>
     <SolidColorBrush x:Key="BrushOverlay" Color="#8C111816"/>
     <SolidColorBrush x:Key="BrushToastBackground" Color="#111816"/>
+    <!-- Toast canh bao (System Design) -->
+    <SolidColorBrush x:Key="BrushCanhBaoNen" Color="#1A2321"/>
+    <SolidColorBrush x:Key="BrushCanhBaoLienKet" Color="#5EEAD4"/>
+    <SolidColorBrush x:Key="BrushCanhBaoDo" Color="#EF4444"/>
+    <SolidColorBrush x:Key="BrushCanhBaoVang" Color="#FCD34D"/>
 
     <SolidColorBrush x:Key="BrushNavBackground" Color="#1A2321"/>
     <SolidColorBrush x:Key="BrushNavText" Color="#DCE4E1"/>
@@ -78,10 +83,6 @@
     <SolidColorBrush x:Key="BrushSuccessDark" Color="#14532D"/>
     <SolidColorBrush x:Key="BrushNeutralSoft" Color="#EEF1EF"/>
     <SolidColorBrush x:Key="BrushNeutralDark" Color="#3D4A47"/>
-    <LinearGradientBrush x:Key="BrushLopPhuAnhMat" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#00000000" Offset="0.4"/>
-        <GradientStop Color="#99000000" Offset="1"/>
-    </LinearGradientBrush>
     <LinearGradientBrush x:Key="BrushAnhMat" StartPoint="0.33,0" EndPoint="0.67,1">
         <GradientStop Color="#B7C2BE" Offset="0"/>
         <GradientStop Color="#6B7A76" Offset="1"/>

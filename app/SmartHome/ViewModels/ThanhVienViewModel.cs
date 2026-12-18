@@ -90,7 +90,8 @@ public sealed partial class ThanhVienViewModel : ViewModelBase, IDisposable
             await _khuonMat.NapMauAsync();
             var ds = await _taiKhoan.DanhSachAsync();
             int? idChon = DangChon?.ThanhVien.Id;
-            _tatCa = ds.Select((tv, i) => new ThanhVienDongViewModel(tv, i + 1, this)).ToList();
+            var trung = _khuonMat.CacNguoiTrung;
+            _tatCa = ds.Select((tv, i) => new ThanhVienDongViewModel(tv, i + 1, this, trung.GetValueOrDefault(tv.Id))).ToList();
             CapNhatSoLieu();
             LocLai();
             DangChon = DongHienThi.FirstOrDefault(d => d.ThanhVien.Id == idChon) ?? (DongHienThi.Count > 0 ? DongHienThi[0] : null);
@@ -105,8 +106,10 @@ public sealed partial class ThanhVienViewModel : ViewModelBase, IDisposable
     private IEnumerable<ThanhVienDongViewModel> ConLai() =>
         _tatCa.Where(d => d.ThanhVien.Id != _choXoa?.ThanhVien.Id);
 
+    // Goi moi khi _tatCa hoac _choXoa doi
     private void CapNhatSoLieu()
     {
+        foreach (var d in _tatCa) d.CapNhatChoXoa(_choXoa?.ThanhVien.Id);
         var ds = ConLai().ToList();
         int nhanDien = ds.Count(d => d.TrangThaiMat == TrangThaiMat.HopLe);
         TomTat = $"{ds.Count} người · {nhanDien} nhận diện được";

@@ -47,11 +47,11 @@
     <!-- Tab gach chan -->
     <Border DockPanel.Dock="Top" Margin="0,16,0,0" BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1">
       <StackPanel Orientation="Horizontal">
-        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Ra vào" IsChecked="True"
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Ra vào" IsChecked="{Binding LaRaVao, Mode=OneWay}"
                      Command="{Binding ChonTabCommand}" CommandParameter="0"/>
-        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Nhật ký lệnh"
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Nhật ký lệnh" IsChecked="{Binding LaNhatKy, Mode=OneWay}"
                      Command="{Binding ChonTabCommand}" CommandParameter="1"/>
-        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Cảnh báo" Tag="{Binding BadgeCanhBao}"
+        <RadioButton Style="{StaticResource TabGachChan}" GroupName="TabLichSu" Content="Cảnh báo" IsChecked="{Binding LaCanhBao, Mode=OneWay}" Tag="{Binding BadgeCanhBao}"
                      Command="{Binding ChonTabCommand}" CommandParameter="2"/>
       </StackPanel>
     </Border>

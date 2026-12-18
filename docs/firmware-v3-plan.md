@@ -4,10 +4,10 @@ Ngày chốt: 08/12/2026. Tài liệu này là kế hoạch triển khai firmwar
 
 ## Context
 
-Firmware hiện tại là V2.5 ([SmartHome_ESP32.ino](../firmware/SmartHome_ESP32/SmartHome_ESP32.ino), 1207 dòng), dùng Blynk để báo trạng thái và nhận lệnh. Kiến trúc mới **đã chốt**:
+Khi lập kế hoạch, firmware V2.5 dùng Blynk để báo trạng thái và nhận lệnh. Sketch hiện tại là **V3.0-S6c**, đã triển khai MQTT qua Mosquitto và biên dịch thành công ngày 18/12/2026. Phần cấu hình qua USB và đệm sự kiện trên flash vẫn là kế hoạch. [Sketch hiện tại](../firmware/SmartHome_ESP32/SmartHome_ESP32.ino) · [Hướng dẫn vận hành](../firmware/README.md)
 
 - **App C# trên laptop tại nhà là trung tâm**: mọi lệnh (khuôn mặt, giọng nói, nút trên app, Blynk) đều qua bộ điều phối của app trước khi xuống ESP32 qua MQTT (Mosquitto cục bộ).
-- **Blynk chỉ còn là màn hình điều khiển từ xa**: app C# đẩy trạng thái lên Blynk (HTTPS API) và nhận nút bấm từ Blynk (Webhook / Read-Write API). Dashboard Blynk hiện tại dùng tiếp, không làm mới.
+- **Blynk là giao diện điều khiển từ xa**: app C# đọc nút bấm và cập nhật trạng thái qua HTTPS API.
 - **Firmware bỏ Blynk SDK**, chỉ nói MQTT. Không có HiveMQ bridge trong giai đoạn này; "điều khiển từ xa" = điện thoại → Blynk cloud → app C# → MQTT → ESP32.
 - **Nút V0 trên Blynk** gửi yêu cầu mở cửa mà không hỏi lại PIN. Bộ điều phối vẫn chuyển lệnh qua MQTT và ESP32 vẫn kiểm tra hạn lệnh, khóa tạm.
 
@@ -26,7 +26,7 @@ Nguồn đối chiếu: [Đặc tả chức năng §4.1, §6, §8](../%C4%90%E1%
 App C# kết nối Blynk theo hai chiều. Trạng thái hiển thị lấy từ bản tin ESP32 gửi qua Mosquitto.
 
 - **Chiều ESP32 → Blynk (hiển thị):** app C# đọc trạng thái từ Mosquitto, rồi cập nhật widget Blynk qua HTTPS. Dashboard hiển thị trạng thái gần nhất app đã phản chiếu.
-- **Chiều Blynk → ESP32 (nút bấm):** người dùng bấm nút trên Blynk → app C# poll HTTP API (hoặc Blynk Webhook gọi HTTP endpoint của app) → app đẩy lệnh vào `home/den/*/set`, `home/quat/set`, `home/cua/lenh` như một nguồn lệnh bình thường → ESP32 nhận qua MQTT, làm xong publish state → app cập nhật ngược lên Blynk. Cách nhận lệnh và xử lý giá trị cũ trên dashboard sẽ được chốt khi triển khai tích hợp Blynk.
+- **Chiều Blynk → ESP32 (nút bấm)**. App C# đọc V0 và V4–V7 qua HTTPS, chuyển lệnh qua bộ điều phối rồi gửi vào `home/den/*/set`, `home/quat/set` hoặc `home/cua/set`. ESP32 gửi trạng thái về app để cập nhật dashboard.
 - Trạng thái thật duy nhất nằm trên Mosquitto (retained). App C# chỉ phản chiếu lên Blynk.
 
 **Ngoại lệ V0** chỉ áp dụng cho bước nhập PIN. App vẫn dùng bộ điều phối và ESP32 vẫn kiểm tra hạn lệnh, khóa tạm.
@@ -35,7 +35,9 @@ App C# kết nối Blynk theo hai chiều. Trạng thái hiển thị lấy từ
 
 ---
 
-## 1. Hiện trạng V2.5 — cái gì đang chạy
+## 1. Mốc tham chiếu V2.5 trước khi chuyển sang MQTT
+
+Các số dòng và hành vi dưới đây thuộc bản V2.5 tại thời điểm lập kế hoạch.
 
 | Khối | Dòng | Nhiệm vụ |
 |---|---|---|
@@ -95,7 +97,7 @@ V2.5 chặn `V0` khi đang khóa tạm trước khi gọi `moCua()`. Handler MQT
 
 ## 3. Định dạng log và lưu sự kiện dự kiến
 
-Phần này mô tả hướng phát triển về sau. S6a giữ định dạng Serial hiện tại. Phần sự kiện MQTT và LittleFS thuộc S6d.
+Phần này mô tả hướng phát triển log và đệm sự kiện trên flash. Sketch hiện tại đã gửi cảnh báo gas và đột nhập qua `home/canhbao` khi broker kết nối. Đệm LittleFS và gửi lại sau khi kết nối lại thuộc S6d.
 
 ### Vấn đề của format hiện tại
 ```
@@ -145,15 +147,15 @@ Serial và app không bao giờ lệch nhau. Đệm đầy thì xoá bản ghi c
 
 ## 4. Phạm vi V3.0
 
-| # | Hạng mục | Hiện tại | V3.0 | Rủi ro |
+| # | Hạng mục | Mốc V2.5 | Phạm vi kế hoạch V3.0 | Rủi ro |
 |---|---|---|---|---|
 | 1 | Bỏ Blynk SDK, thêm MQTT | `Blynk.run()`, `BLYNK_WRITE` | `PubSubClient`, `mqtt.loop()` | Chạm mọi chỗ publish — phải tách `publishTrangThai()` khỏi `datX()` (C4). Dashboard Blynk do app C# lo (ngoài phạm vi firmware) |
 | 2 | Cấu hình Wi-Fi và MQTT | Wi-Fi lấy từ cấu hình lúc biên dịch | S6b dùng cấu hình thử. Khi có màn C#, cấu hình Wi-Fi và địa chỉ broker qua USB theo [mục 9](#9-cấu-hình-mạng-v30-và-demo) | Thử sai mật khẩu, hủy và khởi động lại |
 | 3 | Master PIN | Khai báo trong `.ino` | Giữ tại vị trí hiện tại | Giữ luồng vào Admin hiện có |
-| 4 | Lệnh mở cửa có `ts` + 5 s | Không có | Parse JSON, so `now - ts` | **Cần NTP** |
-| 5 | PIN cho mở cửa từ xa | Không có | ESP32 so `pin` trong payload với PIN đang lưu | App vẫn kiểm trước; đây là lớp thứ hai |
+| 4 | Hạn lệnh mở cửa | Không có | ESP32 kiểm tra `ts` với cửa sổ 10 giây | **Cần NTP** |
+| 5 | Xác thực mở cửa trên app | Không có app C# | Nút mở cửa trên app yêu cầu mật khẩu tài khoản. MQTT dùng `cmd`, `by`, `ts` | ESP32 kiểm tra hạn lệnh và khóa tạm |
 | 6 | Từ xa không xoá khoá tạm | `moCua()` xoá | `moCua(lyDo, nguon)`; nguồn REMOTE không reset | Sửa C3 |
-| 7 | Sự kiện JSON | Blynk event | `home/cua/sukien`, `home/canhbao` | App phụ thuộc format |
+| 7 | Sự kiện JSON | Blynk event | `home/canhbao` đã có. Topic sự kiện cửa thuộc kế hoạch S6d | App phụ thuộc format |
 | 8 | Online/offline | `Blynk.connected()` | Last Will + `home/esp32/status` | Bắt buộc cho MK02, kịch bản 9 |
 | 9 | NTP | Không | SNTP 3 dòng | Thêm ~2 s lúc boot |
 | 10 | `WiFi.setSleep(false)` | Không bật | Bật | Giảm 100–500 ms độ trễ — số liệu "thời gian đáp ứng" đẹp hơn |
@@ -162,7 +164,7 @@ Serial và app không bao giờ lệch nhau. Đệm đầy thì xoá bản ghi c
 | 13 | Sửa C1, C2 | — | Chờ nhấc tay; cửa sổ 3 phút | Đổi hành vi cửa → **test lại kịch bản 2, 6** |
 | 14 | Cấu trúc sketch | Một file `.ino` và header cấu hình hiện có | Giữ cấu trúc hiện tại | Cài Wi-Fi qua USB theo mục 9 |
 
-### Bảng topic MQTT (theo đặc tả §6)
+### Bảng topic MQTT trong sketch hiện tại
 | Topic | Chiều | Nội dung | Retained |
 |---|---|---|---|
 | `home/esp32/status` | ESP32 → app | `online`/`offline` (Last Will) | Có |
@@ -170,19 +172,21 @@ Serial và app không bao giờ lệch nhau. Đệm đầy thì xoá bản ghi c
 | `home/den/phongngu/set` `/state` | hai chiều | `ON`/`OFF` | state: có |
 | `home/den/hanhlang/set` `/state` | hai chiều | `ON`/`OFF` | state: có |
 | `home/quat/set` `/state` | hai chiều | `ON`/`OFF` | state: có |
-| `home/cua/lenh` | app → ESP32 | `{"cmd":"OPEN","by":"Truong","src":"face","pin":"1234","ts":...}` | Không. Nút V0 Blynk đi qua app; app gửi payload không có `pin` cho nguồn Blynk — ngoại lệ đã chốt |
-| `home/cua/trangthai` | ESP32 → app | `OPEN`/`CLOSED` | Có |
-| `home/cua/sukien` | ESP32 → app | `{"type":"OPENED","method":"fingerprint","id":3}` | Không |
+| `home/cua/set` | app → ESP32 | `{"cmd":"OPEN","by":"<tên đăng nhập>","ts":...}` | Không |
+| `home/cua/state` | ESP32 → app | `MO`/`DONG` | Có |
+| `home/cua/ketqua` | ESP32 → app | Kết quả xử lý lệnh mở cửa | Không |
+| `home/cua/pin/set` | app → ESP32 | Yêu cầu đổi PIN, xem phần S6c | Không |
+| `home/cua/pin/ketqua`, `home/cua/pin/sukien` | ESP32 → app | Kết quả đổi PIN hoặc thông báo PIN đổi tại keypad | Không |
 | `home/moitruong` | ESP32 → app | `{"t":28.5,"h":70,"gas":900,"gas_state":"AN_TOAN"}` mỗi 5 s | Có |
-| `home/canhbao` | ESP32 → app | `{"type":"GAS","ts":...}` | Không |
+| `home/canhbao` | ESP32 → app | `{"type":"GAS","ts":...}` hoặc `{"type":"DOT_NHAP","ts":...}`; `ts` = 0 khi chưa có giờ NTP. App lấy gas từ `home/moitruong`, ở đây chỉ dùng `DOT_NHAP` | Không |
 
-Mục tiêu là QoS 1 cho lệnh cửa và cảnh báo, QoS 0 cho cảm biến. PubSubClient chỉ gửi được QoS 0. Trước khi triển khai cảnh báo, cần chốt thư viện gửi được QoS 1 hoặc cơ chế xác nhận giao nhận ở tầng ứng dụng. [Giới hạn của PubSubClient](https://github.com/knolleary/pubsubclient#limitations)
+Các bản tin do ESP32 phát qua PubSubClient dùng QoS 0. Bản tin cảnh báo không được lưu để gửi lại khi mất kết nối. Cơ chế xác nhận và gửi lại cảnh báo thuộc phần mở rộng S6d.
 
 ---
 
 ## 5. Thứ tự triển khai
 
-Các lát firmware giữ tên S6a–S6d. Ngày làm theo sprint ở [CLAUDE.md mục 7](../CLAUDE.md): S6b và S6c đã viết mã, nạp và thử ở A3-01 (xong trước 16/12); S6d là A4-07, cắt đầu tiên nếu trễ.
+Các lát firmware giữ tên S6a–S6d. MQTT cho đèn, quạt, cửa và đổi PIN của S6b/S6c đã có trong sketch và đã qua biên dịch. Các bước kiểm chứng bên dưới dùng khi nạp và thử trên mạch. S6d còn phần đệm và gửi lại sự kiện. [Kế hoạch sprint](../CLAUDE.md#7-kế-hoạch-sprint)
 
 ### Lát 1 — S6a: log lúc nạp PIN
 - **Đầu vào:** sketch V2.5 và Serial Monitor ở `115200`.
@@ -191,7 +195,7 @@ Các lát firmware giữ tên S6a–S6d. Ngày làm theo sprint ở [CLAUDE.md m
 
 ### Lát 2 — S6b: MQTT cho đèn và quạt
 - Dùng Mosquitto trên laptop và cấu hình thử cho ESP32. Cho cả hai vào hotspot điện thoại 2,4 GHz và dùng IP laptop làm địa chỉ broker. Màn hình cài Wi-Fi qua USB sẽ làm cùng app C# ở A4-05.
-- Thêm `PubSubClient`, `WiFiClient`, `mqtt`, `MQTT_BUFFER_SIZE = 256`.
+- Sketch dùng `PubSubClient` với `WiFiClient` và đặt bộ đệm qua `mqtt.setBufferSize(256)`.
 - `ketNoiMQTT()`: Last Will `home/esp32/status = offline`, connect, publish `online` retained.
 - Tách `publishTrangThai()` ra khỏi `datDen*/datQuatHut` → gọi ở cuối mỗi hàm (sửa C4).
 - Gọi `mqtt.loop()` trong `loop()`. Chuyển luồng đăng ký vân tay sang xử lý không chặn để MQTT, đọc gas và cập nhật còi/quạt tiếp tục chạy (C5).
@@ -218,20 +222,22 @@ Các lát firmware giữ tên S6a–S6d. Ngày làm theo sprint ở [CLAUDE.md m
 - Đổi qua `home/cua/pin/set` `{"loai":"CUA"|"ADMIN","old":..,"new":..,"by":..,"ts":..}`. PIN cửa chấp nhận `old` là PIN cửa cũ hoặc PIN admin; PIN admin chỉ chấp nhận PIN admin cũ. Kết quả `home/cua/pin/ketqua` `{"by":..,"loai":..,"kq":..}`.
 - Sai `old` qua MQTT tính vào số lần sai, 3 lần thì khóa tạm như keypad.
 - Keypad vẫn đổi được: menu Admin `3` đổi PIN cửa, `5` đổi PIN admin (dự phòng khi mất mạng). Đổi tại keypad thì ESP32 gửi `home/cua/pin/sukien` `{"loai":..,"nguon":"KEYPAD"}` (không kèm PIN) để app đánh dấu PIN đã lưu không còn khớp.
-- Quên PIN: app lưu PIN đã **mã hóa (DPAPI)** trong SQLite; admin nhập lại mật khẩu admin mới xem được (làm ở A4-05). Trường hợp mất cả laptop/DB: nạp lại code để về PIN mặc định — lưu ý `Preferences` vẫn giữ PIN cũ, cần thêm cờ xóa khi cần.
+- Nếu quên PIN cửa, người có Master PIN có thể dùng nó để xác thực khi đổi PIN cửa. App gửi yêu cầu đổi, còn PIN được firmware lưu trong `Preferences` trên ESP32. Nạp lại sketch thông thường vẫn giữ dữ liệu `Preferences`.
 
 Quyết định: app hỏi mật khẩu tài khoản riêng của từng người (không hỏi PIN chung); PIN chung chỉ dùng ở keypad. Lệnh từ xa không mang PIN. JSON parse thủ công (không thêm ArduinoJson). Lệnh từ xa không reset `soLanSai`/khóa tạm.
 - Đồng bộ NTP và kiểm tra thời gian đã hợp lệ trước khi xử lý hạn lệnh mở cửa.
-- `home/cua/lenh`: parse JSON (`ArduinoJson`), kiểm `ts` (`HAN_LENH_TU_XA`), kiểm `pin` khớp PIN đang lưu **nếu payload có `pin`** (lệnh từ nguồn Blynk do app gửi không có `pin` — ngoại lệ đã chốt), kiểm khoá tạm.
+- `home/cua/set` nhận JSON có `cmd`, `by` và `ts`. Firmware kiểm tra giờ NTP, hạn lệnh và khóa tạm.
 - Tách `moCua(lyDo, nguon)` — `nguon REMOTE` **không** reset `dangKhoaTam` (sửa C3).
 - Sửa C1: thêm trạng thái chờ nhấc tay (`FINGERPRINT_NOFINGER`), `CHONG_DOI_VAN_TAY = 1500`.
 - Sửa C2: `HoiHanDiemSai` — 3 phút không sai thì reset `soLanSai`.
-- Publish `home/cua/trangthai`.
-- **Đặt PIN mở cửa từ app (Cài đặt):** một PIN chung cho cả nhà. App (Admin) gửi lệnh `SET_PIN` qua MQTT trên topic riêng; ESP32 lưu vào `Preferences`, keypad dùng PIN mới ngay, rồi trả kết quả "đã đổi" mà không gửi lại PIN. Quy tắc an toàn: chỉ Admin, phải nhập lại PIN hiện tại hoặc Master PIN; không cho đổi từ Blynk/từ xa; không dùng tin nhắn retained; không ghi PIN vào log hay CSDL dạng chữ thường. Master PIN vẫn chỉ đổi tại chỗ trên keypad. Kiểm chứng: đổi PIN từ MQTT Explorer/app, nhập PIN mới trên keypad mở được cửa, PIN cũ bị từ chối, PIN còn sau khi reset.
+- Phát trạng thái ở `home/cua/state` và kết quả lệnh ở `home/cua/ketqua`.
+- **Đặt PIN mở cửa từ app (Cài đặt)**. Admin gửi yêu cầu qua `home/cua/pin/set` với PIN cửa hiện tại hoặc PIN admin. ESP32 lưu PIN mới vào `Preferences` và trả mã kết quả qua `home/cua/pin/ketqua`. Khi thử trên mạch, kiểm tra keypad nhận PIN mới, từ chối PIN cũ và giữ PIN sau khi reset.
 
 **Kiểm chứng:** kịch bản 6 (khách cố mở cửa) và 10 (lệnh cũ). Đặt sai vân tay 1 lần → không khoá.
 
 ### Lát 4 — S6d: sự kiện và đệm flash
+
+Phần gửi cảnh báo trực tiếp qua `home/canhbao` đã triển khai. Các mục dưới đây mô tả kế hoạch xử lý sự kiện và gửi lại sau khi kết nối lại.
 - `ArduinoJson` dựng payload sự kiện; `phatSuKien()` một cửa cho Serial + flash + MQTT.
 - `LittleFS`: file nhị phân, mỗi bản ghi ~80 byte, con trỏ đầu/cuối, FIFO.
 - Khi kết nối lại, gửi lại sự kiện cửa qua `home/cua/sukien` và cảnh báo qua `home/canhbao`. Chỉ xóa bản ghi sau khi có xác nhận theo cơ chế giao nhận đã chọn.
@@ -253,12 +259,12 @@ Quyết định: app hỏi mật khẩu tài khoản riêng của từng ngườ
 | Nút V0 trên Blynk | Miễn PIN. Vẫn kiểm tra hạn lệnh và khóa tạm. |
 | NTP | Có |
 | Token thiết bị | **Không** — dựa vào PIN + mật khẩu broker |
-| PIN cho lệnh từ xa | **Có** — ESP32 tự so `pin` trong payload với PIN đang lưu (áp dụng cho lệnh MQTT; V0 Blynk là ngoại lệ đã chốt ở trên) |
-| Log | 3 tầng: Serial / SQLite trên app / LittleFS đệm sự kiện |
-| Cấu hình V3.0 | Wi-Fi và broker của ESP32 cấu hình qua USB trong app C#. Token Blynk lưu ở phía app. Xem [mục 9](#9-cấu-hình-mạng-v30-và-demo). |
+| Xác thực lệnh mở cửa | Nút mở cửa trong app yêu cầu mật khẩu tài khoản. Lệnh MQTT mở cửa dùng `cmd`, `by`, `ts`. PIN dùng cho keypad và quy trình đổi PIN. |
+| Log | Hiện có Serial và SQLite trên app. Đệm sự kiện LittleFS là kế hoạch S6d. |
+| Cấu hình V3.0 | Hiện dùng `secrets.h` trên ESP32. Token Blynk lưu ở phía app. Cấu hình mạng qua USB là kế hoạch tại [mục 9](#9-cấu-hình-mạng-v30-và-demo). |
 | Cấu trúc sketch | Giữ một file `.ino` chính và giữ Master PIN ở vị trí hiện tại |
 
-**Lưu ý cho báo cáo:** hành vi "bấm là mở" của V0 cần được ghi rõ trong mục hạn chế — lệnh mở cửa từ Blynk đi qua app C# (bộ điều phối) nhưng app không yêu cầu PIN cho nguồn Blynk. Khi bảo vệ nếu bị hỏi, hướng nâng cấp là thêm PIN vào payload như đường MQTT.
+**Lưu ý cho báo cáo:** nút V0 trên Blynk gửi yêu cầu qua bộ điều phối mà không có bước nhập lại mật khẩu tài khoản. Firmware kiểm tra hạn lệnh và khóa tạm cho yêu cầu mở cửa qua MQTT.
 
 ---
 
@@ -266,7 +272,7 @@ Quyết định: app hỏi mật khẩu tài khoản riêng của từng ngườ
 
 | Test | Cách làm | Kỳ vọng |
 |---|---|---|
-| S6a: log nạp PIN và keypad | Reset, xem Serial rồi bấm thử từng phím và thử PIN đúng theo [hướng dẫn V2.5](../README.md#cách-test-nhanh) | Có log `Da nap PIN mo cua` khi khởi động, từng phím vẫn hiện và PIN đúng vẫn mở cửa |
+| S6a: log nạp PIN và keypad | Reset, xem Serial rồi bấm thử từng phím và thử PIN đúng theo [hướng dẫn kiểm tra firmware](../README.md#cách-test-nhanh) | Có log `Da nap PIN mo cua` khi khởi động, từng phím vẫn hiện và PIN đúng vẫn mở cửa |
 | MQTT 2 chiều | MQTT Explorer publish `set` | Relay đổi, `state` đổi |
 | Retained sau reboot | Reboot ESP32 | App đọc `state` đúng ngay, không cần chờ |
 | Online/offline | Rút điện ESP32 | Broker báo `offline` trong ≤ 2×keepalive |
@@ -297,7 +303,9 @@ Kiểm tra đầu ra của từng mốc trước khi triển khai mốc kế ti�
 
 ## 9. Cấu hình mạng V3.0 và demo
 
-Phương án triển khai. Hiện V2.5 vẫn lấy Wi-Fi và token Blynk từ cấu hình lúc biên dịch.
+Sketch V3.0-S6c hiện lấy Wi-Fi và `MQTT_BROKER_IP` từ `secrets.h`. Khi đổi mạng hoặc địa chỉ broker, sửa cấu hình rồi nạp lại sketch. Token Blynk được cấu hình trong app C#. [Các bước cấu hình hiện tại](../README.md#cấu-hình-wi-fi-và-mqtt)
+
+Phần bật/tắt, quét và đổi Wi-Fi qua USB dưới đây là phương án dự kiến.
 
 ### Đầu vào và cách áp dụng
 
@@ -307,7 +315,7 @@ Phương án triển khai. Hiện V2.5 vẫn lấy Wi-Fi và token Blynk từ c�
 - **Mosquitto:** chọn cách tìm broker phù hợp với mạng. App C# trên laptop có thể dùng `localhost`. ESP32 dùng địa chỉ laptop mà nó truy cập được trên mạng nội bộ. Broker và tường lửa Windows cần cho phép kết nối MQTT từ ESP32.
 - **Blynk:** trên V3.0, nhập và lưu token trong app C# trên laptop. ESP32 giữ thông tin Wi-Fi và MQTT. Màn hình báo riêng trạng thái **USB**, **Wi-Fi**, **MQTT** và **Blynk** để biết lỗi nằm ở bước nào.
 
-### Chọn mạng khi demo
+### Chọn mạng cho phương án cấu hình qua USB
 
 | Mạng | ESP32 tìm Mosquitto thế nào |
 | --- | --- |

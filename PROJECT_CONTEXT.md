@@ -53,12 +53,12 @@ Trước khi bước vào Đồ án tốt nghiệp, hệ thống đã có nền 
 
 ## 3. Định hướng Kiến trúc Nâng cấp cho Đồ án Tốt nghiệp
 
-Trạng thái hiện tại và việc tiếp theo xem ở [CLAUDE.md mục 0](CLAUDE.md). Kiến trúc dự kiến theo [kế hoạch V3.0 ngày 08/12/2026](docs/firmware-v3-plan.md). [Đặc tả chức năng](%C4%90%E1%BA%B7c%20t%E1%BA%A3%20ch%E1%BB%A9c%20n%C4%83ng%20%E2%80%93%20Nh%C3%A0%20th%C3%B4ng%20minh%20%28App%20desktop%20C%23%20%2B%20ESP32%29.md) mô tả quyền, giao diện và các kịch bản thực nghiệm.
+Kiến trúc MQTT đã được triển khai trong sketch ESP32 V3.0-S6c và app C#. Các mốc thiết kế và phạm vi kiểm chứng xem ở [CLAUDE.md mục 0](CLAUDE.md#0-trạng-thái-và-việc-tiếp-theo) và [kế hoạch V3.0 ngày 08/12/2026](docs/firmware-v3-plan.md). [Đặc tả chức năng](%C4%90%E1%BA%B7c%20t%E1%BA%A3%20ch%E1%BB%A9c%20n%C4%83ng%20%E2%80%93%20Nh%C3%A0%20th%C3%B4ng%20minh%20%28App%20desktop%20C%23%20%2B%20ESP32%29.md) mô tả quyền, giao diện và các kịch bản thực nghiệm.
 
 ### Khối 1. Điều khiển và chấp hành trên ESP32
 
 - Giữ phần cứng, keypad, vân tay, PIR, nút chạm, LCD và xử lý gas tại chỗ.
-- ESP32 V3.0 gửi trạng thái, dữ liệu cảm biến và sự kiện qua MQTT đến Mosquitto trên laptop. App C# gửi lệnh xuống qua cùng broker.
+- ESP32 V3.0-S6c dùng MQTT qua Mosquitto trên laptop để nhận lệnh đèn, quạt, cửa, đổi PIN và gửi lại trạng thái, số đo môi trường, cảnh báo gas hoặc xác thực sai nhiều lần. App C# gửi và nhận qua cùng broker. [Hướng dẫn firmware](firmware/README.md)
 - Khi mất kết nối tới laptop, ESP32 vẫn xử lý gas và vận hành các chức năng tại chỗ.
 
 ### Khối 2. Nhận diện khuôn mặt
@@ -69,14 +69,14 @@ Trạng thái hiện tại và việc tiếp theo xem ở [CLAUDE.md mục 0](CL
 
 ### Khối 3. Điều khiển bằng giọng nói
 
-- App thu tiếng Việt từ micro laptop, chuyển thành văn bản bằng Whisper.net và xử lý bằng từ khóa khi ngoại tuyến.
+- App thu tiếng Việt từ micro laptop, chuyển thành văn bản bằng Zipformer (sherpa-onnx) và xử lý bằng từ khóa khi ngoại tuyến.
 - Hỗ trợ điều khiển đèn, quạt và đọc thông tin cảm biến. Chức năng mở cửa dùng các phương thức xác thực riêng.
 
 ### Khối 4. App C#, lưu trữ và truy cập từ xa
 
 - App desktop trên laptop hiển thị trạng thái, phân quyền Admin/Thành viên/Khách và lưu dữ liệu vào SQLite.
 - Blynk nhận lệnh từ điện thoại hoặc trình duyệt. App C# gửi lệnh qua Mosquitto và phản chiếu trạng thái ESP32 lên Blynk.
-- ESP32 ưu tiên quạt hút khi có cảnh báo gas và từ chối lệnh mở cửa khi đang khóa tạm. Nút mở cửa trên app yêu cầu PIN. Nút V0 trên Blynk được miễn PIN và vẫn chịu kiểm tra hạn lệnh, khóa tạm.
+- ESP32 ưu tiên quạt hút khi có cảnh báo gas và từ chối lệnh mở cửa khi đang khóa tạm. Nút mở cửa trên app yêu cầu xác thực lại bằng mật khẩu tài khoản. Lệnh mở cửa qua MQTT vẫn chịu kiểm tra hạn lệnh và khóa tạm.
 
 ---
 
@@ -84,6 +84,4 @@ Trạng thái hiện tại và việc tiếp theo xem ở [CLAUDE.md mục 0](CL
 
 Cây thư mục hiện tại được duy trì tại [README chính](README.md#cấu-trúc-thư-mục-dự-án). Xem [Tài liệu dự án](README.md#tài-liệu-dự-án) để mở các tài liệu trong repo.
 
-Hiện chỉ giữ hai nhóm nội dung: `firmware/` chứa chương trình ESP32, `docs/` chứa tài liệu. Tài liệu đồ án cơ sở ngành nằm trong `docs/course-project/`.
-
-Các thư mục cho app C#, phần cứng, báo cáo tốt nghiệp và datasheet sẽ được bổ sung khi có mã nguồn hoặc tài liệu tương ứng.
+`firmware/` chứa sketch ESP32, `app/` chứa ứng dụng C# và bộ test, còn `docs/` chứa tài liệu dự án. Báo cáo đồ án cơ sở ngành nằm trong `docs/course-project/`.

@@ -1,54 +1,51 @@
-using System.Globalization;
-using System.Text;
 using SmartHome.Models;
+using static SmartHome.Services.Voice.TrichXuatThucThe;
 
 namespace SmartHome.Services.Voice;
 
-// Thuan: khong dung Whisper/NAudio. Phan tich cau da nhan dang giong noi thanh LenhGiongNoi.
-public static class HieuLenh
+public static partial class HieuLenh
 {
-    public static LenhGiongNoi? Hieu(string? cauNoi)
+    public static LenhGiongNoi? Hieu(string? cauNoi, LenhGiongNoi? dangHoi = null)
     {
         if (string.IsNullOrWhiteSpace(cauNoi)) return null;
-        var c = BoDauVaThuong(cauNoi);
+        string cau = PhanTichYDinh.BoLoiGoi(ChuanHoa(cauNoi));
+        if (cau.Length == 0 || cau.Length > 500) return null;
+        string chuan = SuaHanhDong(cau);
+        string[] tu = chuan.Split(' ');
+        int soLenh = tu.Count(t => t is "bật" or "mở" or "tắt");
 
-        var coCua = c.Contains("cua");
-        var coMoBat = c.Contains("mo") || c.Contains("bat") || c.Contains("bac");
-        if (coCua && coMoBat) return new LenhGiongNoi(HanhDongGiongNoi.TuChoiMoCua);
+        if (soLenh > 0 && tu.Contains("cửa")) return new(HanhDongGiongNoi.TuChoiMoCua);
+        if (soLenh == 0 && HoiCamBien(cau) is { } camBien) return camBien;
+        if (PhanTichYDinh.DichTrangThai(chuan) is { } ten) return HoiTrangThai(ten);
 
-        HanhDongGiongNoi? hanhDong = coMoBat ? HanhDongGiongNoi.Bat
-            : c.Contains("tat") ? HanhDongGiongNoi.Tat
-            : null;
+        if (dangHoi?.HanhDong == HanhDongGiongNoi.ThieuPhong &&
+            BoCumThua(cau) is "không ngủ" or "đèn không ngủ" or "ở không ngủ") return null;
 
-        if (hanhDong is not null)
-        {
-            if (c.Contains("tat ca") || c.Contains("het den"))
-                return new LenhGiongNoi(hanhDong.Value, TatCaDen: true);
-            if (c.Contains("phong khach"))
-                return new LenhGiongNoi(hanhDong.Value, ThietBi.DenPhongKhach);
-            if (c.Contains("phong ngu"))
-                return new LenhGiongNoi(hanhDong.Value, ThietBi.DenPhongNgu);
-            if (c.Contains("hanh lang"))
-                return new LenhGiongNoi(hanhDong.Value, ThietBi.DenHanhLang);
-            if (c.Contains("quat"))
-                return new LenhGiongNoi(hanhDong.Value, ThietBi.Quat);
-        }
+        // Kiểm tra phủ định, điều kiện và nghi vấn trước cả câu trả lời rút gọn.
+        if (PhanTichYDinh.CamDieuKhien(tu) || cauNoi.Contains('?'))
+            return dangHoi != null && PhanTichYDinh.CoYHuy(cau) ? new(HanhDongGiongNoi.Huy) : null;
+        if (soLenh > 1) return new(HanhDongGiongNoi.NhieuLenh);
+        if (dangHoi != null && TraLoiNgan(cau, dangHoi) is { } dap) return dap;
+        // "bật qua", "vượt qua" có thể là "tắt quạt" nghe sai: chỉ hỏi lại, không đoán hành động.
+        if (dangHoi == null && TuDien.NgheGiongQuat.Contains(BoCumThua(chuan)))
+            return new(HanhDongGiongNoi.ThieuHanhDong, ThietBi.Quat);
+        if (soLenh == 0) return ThieuHanhDong(cau);
+        if (PhanTichYDinh.CauDao(chuan) is { } dao) return HieuDich(MaHanhDong(dao.DongTu), dao.Ten);
 
-        if (c.Contains("nhiet do")) return new LenhGiongNoi(HanhDongGiongNoi.HoiCamBien, CamBien: CamBienHoi.NhietDo);
-        if (c.Contains("do am")) return new LenhGiongNoi(HanhDongGiongNoi.HoiCamBien, CamBien: CamBienHoi.DoAm);
-        if (c.Contains("gas")) return new LenhGiongNoi(HanhDongGiongNoi.HoiCamBien, CamBien: CamBienHoi.Gas);
-
-        return null;
+        int viTri = Array.FindIndex(tu, t => t is "bật" or "mở" or "tắt");
+        if (!PhanTichYDinh.LaLoiNho(tu, viTri)) return null;
+        int dau = viTri + 1;
+        if (dau < tu.Length && tu[dau] == "luôn") dau++;   // "tắt luôn cái quạt"
+        return HieuDich(MaHanhDong(tu[viTri]), string.Join(" ", tu, dau, tu.Length - dau));
     }
 
-    private static string BoDauVaThuong(string s)
+    private static HanhDongGiongNoi MaHanhDong(string dongTu) =>
+        dongTu == "tắt" ? HanhDongGiongNoi.Tat : HanhDongGiongNoi.Bat;
+
+    private static LenhGiongNoi? ThieuHanhDong(string cau)
     {
-        var chuThuong = s.ToLowerInvariant().Replace('đ', 'd');
-        var daTach = chuThuong.Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(daTach.Length);
-        foreach (var ch in daTach)
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
-                sb.Append(ch);
-        return sb.ToString().Normalize(NormalizationForm.FormC);
+        if (cau is "phòng khách tối quá" or "phòng ngủ tối quá" or "hành lang tối quá")
+            cau = "đèn " + cau[..^" tối quá".Length];
+        return HieuDich(HanhDongGiongNoi.ThieuHanhDong, cau);
     }
 }

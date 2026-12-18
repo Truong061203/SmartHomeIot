@@ -2,8 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!-- Chua bundle file font Inter nen de Segoe UI du phong -->
-    <FontFamily x:Key="FontFamilyBase">Inter, Segoe UI, Arial</FontFamily>
+    <!-- Be Vietnam Pro nhung san trong app (Resources/Fonts, giay phep OFL) nen may khac khong can cai. Segoe UI la du phong -->
+    <FontFamily x:Key="FontFamilyBase">pack://application:,,,/SmartHome;component/Resources/Fonts/#Be Vietnam Pro, Segoe UI, Arial</FontFamily>
 
     <sys:Double x:Key="FontSizeDisplay">34</sys:Double>
     <sys:Double x:Key="FontSizeH1">30</sys:Double>

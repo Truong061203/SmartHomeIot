@@ -17,14 +17,17 @@ public enum TrangThaiMat
 public sealed partial class ThanhVienDongViewModel : ObservableObject
 {
     private readonly ThanhVienViewModel _trang;
+    // Nguoi trung mat; null khi khong trung ai
+    private readonly MauKhuonMat? _trungVoi;
 
-    public ThanhVienDongViewModel(ThanhVien thanhVien, int stt, ThanhVienViewModel trang)
+    public ThanhVienDongViewModel(ThanhVien thanhVien, int stt, ThanhVienViewModel trang, MauKhuonMat? trungVoi = null)
     {
+        _trungVoi = trungVoi;
         ThanhVien = thanhVien;
         Stt = stt;
         _trang = trang;
         TrangThaiMat = thanhVien.SoAnh == 0 ? TrangThaiMat.ChuaCoAnh
-            : thanhVien.DuocMoCua ? TrangThaiMat.HopLe : TrangThaiMat.NgungNhanDien;
+            : thanhVien.DuocMoCua && trungVoi is null ? TrangThaiMat.HopLe : TrangThaiMat.NgungNhanDien;
     }
 
     public ThanhVien ThanhVien { get; }
@@ -56,8 +59,22 @@ public sealed partial class ThanhVienDongViewModel : ObservableObject
 
     public string PhuDe => CoTaiKhoan ? $"{VaiTroText} · {ThanhVien.TenDangNhap}" : VaiTroText;
 
+    public bool TrungMat => CoAnh && _trungVoi != null;
+
+    // Nguoi trung mat dang trong 6 giay cho hoan tac xoa; mau mat that chi nap lai sau khi xoa xong
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieuDeTrungMat), nameof(MoTaMat))]
+    private bool _nguoiTrungChoXoa;
+
+    public void CapNhatChoXoa(int? idChoXoa) =>
+        NguoiTrungChoXoa = _trungVoi != null && _trungVoi.NguoiDungId == idChoXoa;
+
+    public string TieuDeTrungMat => NguoiTrungChoXoa
+        ? $"Đang chờ xóa {_trungVoi?.HoTen}" : $"Trùng khuôn mặt với {_trungVoi?.HoTen}";
+
     public string NhanMat => TrangThaiMat switch
     {
+        _ when TrungMat => "Trùng mặt",
         TrangThaiMat.HopLe => "Hợp lệ",
         TrangThaiMat.NgungNhanDien => "Ngừng nhận diện",
         _ => "Chưa có ảnh",
@@ -66,6 +83,9 @@ public sealed partial class ThanhVienDongViewModel : ObservableObject
     public string MoTaMat => TrangThaiMat switch
     {
         TrangThaiMat.HopLe => "Ảnh đạt chất lượng, đang nhận diện ở kiosk.",
+        _ when NguoiTrungChoXoa => "Nhận diện sẽ bật lại sau khi xóa xong.",
+        _ when TrungMat => "Cả hai tài khoản tạm ngừng nhận diện. "
+            + "Hãy đăng ký lại ảnh cho người có ảnh sai, hoặc xóa hồ sơ thừa.",
         TrangThaiMat.NgungNhanDien => "Đã tắt “Mở cửa bằng mặt”. Ảnh vẫn được giữ.",
         _ => "Chưa có ảnh khuôn mặt nên chưa nhận diện được. Đăng ký ảnh để bật.",
     };

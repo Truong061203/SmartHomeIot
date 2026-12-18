@@ -12,7 +12,6 @@ public sealed partial class BlynkService
     private readonly ConcurrentQueue<LoaiCanhBao> _choGui = new();
     private string? _gasTruoc;
 
-    // Dot nhap: chua co nguon (firmware chua gui home/canhbao), se goi tu day khi co
     private void BaoDong(LoaiCanhBao loai)
     {
         if (_token is null) return;
@@ -21,6 +20,8 @@ public sealed partial class BlynkService
     }
 
     private void KhiCoNguoiLa(object? sender, EventArgs e) => BaoDong(LoaiCanhBao.NguoiLa);
+
+    private void KhiCoDotNhap(object? sender, EventArgs e) => BaoDong(LoaiCanhBao.DotNhap);
 
     private void XetGas(string trangThai)
     {

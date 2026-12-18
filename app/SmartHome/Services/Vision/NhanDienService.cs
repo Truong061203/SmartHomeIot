@@ -30,6 +30,8 @@ public sealed class NhanDienService : INhanDienService, IHostedService
     private TimeSpan _lanCuoi;
     // Nguoi da ghi log trong lan dung truoc camera nay (-1 = nguoi la); xoa khi khong con mat
     private int? _daGhiLog;
+    // Rieng voi _daGhiLog: dang nhan ra ma chen vai khung khong chac thi khong xin mo cua lai
+    private bool _daGhiKhongChac;
     // Lan cuoi ghi nguoi la vao CSDL; trong ChoGiay giay khong ghi them (mot nguoi dung lau truoc camera)
     private TimeSpan? _lanGhiNguoiLa;
 
@@ -96,7 +98,7 @@ public sealed class NhanDienService : INhanDienService, IHostedService
 
         float[]? embedding = matChinh != null && _embedding.SanSang ? _embedding.Lay(khung, matChinh) : null;
         _theoDoi.SoKhungLienTiep = _cauHinh.SoKhungLienTiep;
-        var soKhop = embedding is null ? null : SoKhop.TimNguoiGiongNhat(embedding, _khuonMat.CacMau, _cauHinh.Nguong);
+        var soKhop = embedding is null ? null : _khuonMat.ChonNguoi(embedding);
         var trangThai = _theoDoi.CapNhat(soKhop);
         GhiLogKhiDoiTrangThai(trangThai, soKhop);
 
@@ -113,8 +115,10 @@ public sealed class NhanDienService : INhanDienService, IHostedService
     // Moi lan nguoi dung dung truoc camera chi ghi mot dong; khong ghi embedding
     private void GhiLogKhiDoiTrangThai(TrangThaiNhanDien trangThai, KetQuaSoKhop? soKhop)
     {
-        if (trangThai == TrangThaiNhanDien.KhongCoMat) _daGhiLog = null;
-        if (soKhop is null || trangThai is not (TrangThaiNhanDien.NhanRa or TrangThaiNhanDien.NguoiLa)) return;
+        if (trangThai == TrangThaiNhanDien.KhongCoMat) (_daGhiLog, _daGhiKhongChac) = (null, false);
+        if (soKhop is null) return;
+        if (trangThai is TrangThaiNhanDien.SatNguoiKhac or TrangThaiNhanDien.TrungHoSo) GhiKhongChac(soKhop);
+        if ( trangThai is not (TrangThaiNhanDien.NhanRa or TrangThaiNhanDien.NguoiLa)) return;
 
         int ai = trangThai == TrangThaiNhanDien.NhanRa ? soKhop.NguoiDungId ?? -1 : -1;
         if (_daGhiLog == ai) return;
@@ -127,6 +131,17 @@ public sealed class NhanDienService : INhanDienService, IHostedService
         }
         else
             GhiNguoiLa(soKhop.DoGiong);
+    }
+
+    // Chi ghi log: day la thanh vien, khong ghi nguoi la va khong canh bao Blynk
+    private void GhiKhongChac(KetQuaSoKhop soKhop)
+    {
+        if (_daGhiKhongChac) return;
+        _daGhiKhongChac = true;
+        _logger.LogWarning(SuKienLog.KhongChacLaAi,
+            "Không chọn ai, không mở cửa vì {LyDo}; giống nhất {TenDangNhap}, độ giống {DoGiong:F2}",
+            soKhop.LyDo == LyDoKhongChon.TrungHoSo ? "mặt đang trùng với tài khoản khác" : "hai thành viên điểm sát nhau",
+            soKhop.TenDangNhap, soKhop.DoGiong);
     }
 
     // Chay nen, khong chan thread nhan dien; ket qua bao Kiosk qua su kien cua bo dieu phoi

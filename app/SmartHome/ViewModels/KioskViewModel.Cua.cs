@@ -53,7 +53,7 @@ public sealed partial class KioskViewModel
             KetQuaMoCua.DaMo => LoaiPhuDe.ThanhCong,
             _ => LoaiPhuDe.CanhBao,
         }
-        : LaNguoiLa ? LoaiPhuDe.TuChoi : LoaiPhuDe.Thuong;
+        : LaNguoiLa ? LoaiPhuDe.TuChoi : LaKhongChac ? LoaiPhuDe.CanhBao : LoaiPhuDe.Thuong;
 
     private string? TieuDeCua => CuaGanNhat?.PhanHoi.KetQua switch
     {

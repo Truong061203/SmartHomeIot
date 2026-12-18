@@ -11,7 +11,6 @@ public class QuyUocKienTrucTests
         "using MQTTnet",
         "using Microsoft.EntityFrameworkCore",
         "using OpenCvSharp",
-        "using Whisper",
         "using SmartHome.Views",
         "using SmartHome.ViewModels",
     };

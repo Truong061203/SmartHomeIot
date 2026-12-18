@@ -9,8 +9,8 @@ namespace SmartHome.Services.Security;
 public sealed class ChongDoanMatKhau(
     ILogger<ChongDoanMatKhau> logger, IOptions<CauHinhKhoaMatKhau> cauHinh, TimeProvider? gio = null) : IChongDoanMatKhau
 {
-    private readonly int _soLanSaiToiDa = cauHinh.Value.SoLanSaiToiDa;
-    private readonly int _giayKhoa = cauHinh.Value.GiayKhoa;
+    // Doc lai moi lan dung: sua appsettings.json khi app dang chay thi ap dung ngay
+    private readonly CauHinhKhoaMatKhau _cauHinh = cauHinh.Value;
     private readonly TimeProvider _gio = gio ?? TimeProvider.System;
     private readonly Dictionary<string, (int SoSai, DateTimeOffset? KhoaDen)> _dem = [];
     private readonly object _khoa = new();
@@ -30,20 +30,21 @@ public sealed class ChongDoanMatKhau(
 
     public void GhiSai(string tenDangNhap)
     {
-        if (_soLanSaiToiDa <= 0) return; // 0 = tat khoa
+        int soLanSaiToiDa = _cauHinh.SoLanSaiToiDa, giayKhoa = _cauHinh.GiayKhoa;
+        if (soLanSaiToiDa <= 0) return; // 0 = tat khoa
         string ten = Chuan(tenDangNhap);
         int soSai;
         lock (_khoa)
         {
             _dem.TryGetValue(ten, out var t);
             soSai = t.SoSai + 1;
-            DateTimeOffset? khoaDen = soSai >= _soLanSaiToiDa ? _gio.GetUtcNow().AddSeconds(_giayKhoa) : null;
+            DateTimeOffset? khoaDen = soSai >= soLanSaiToiDa ? _gio.GetUtcNow().AddSeconds(giayKhoa) : null;
             _dem[ten] = (soSai, khoaDen);
         }
 
-        if (soSai == _soLanSaiToiDa)
+        if (soSai == soLanSaiToiDa)
             logger.LogWarning(SuKienLog.KhoaTamMatKhau,
-                "Khóa tạm {TenDangNhap} {Giay} s, vì nhập sai mật khẩu {SoLan} lần liên tiếp", ten, _giayKhoa, soSai);
+                "Khóa tạm {TenDangNhap} {Giay} s, vì nhập sai mật khẩu {SoLan} lần liên tiếp", ten, giayKhoa, soSai);
     }
 
     public void GhiDung(string tenDangNhap)

@@ -68,4 +68,28 @@ public class TheoDoiNhanDienTests
         t.CapNhat(A);
         Assert.Equal(TrangThaiNhanDien.DangXet, t.CapNhat(La));
     }
+
+    [Theory]
+    [InlineData(LyDoKhongChon.SatNguoiKhac, TrangThaiNhanDien.SatNguoiKhac)]
+    [InlineData(LyDoKhongChon.TrungHoSo, TrangThaiNhanDien.TrungHoSo)]
+    public void KhongChacLaAi_Du3Khung_BaoRieng_KhongThanhNguoiLa(LyDoKhongChon lyDo, TrangThaiNhanDien mong)
+    {
+        var t = Tao();
+        var kq = A with { Khop = false, LyDo = lyDo };
+        Assert.Equal(TrangThaiNhanDien.DangXet, t.CapNhat(kq));
+        Assert.Equal(TrangThaiNhanDien.DangXet, t.CapNhat(kq));
+        for (int i = 0; i < 10; i++) Assert.Equal(mong, t.CapNhat(kq));
+    }
+
+    [Fact]
+    public void ChenMotKhungKhongChac_DemLaiTuDau()
+    {
+        var t = Tao();
+        t.CapNhat(A);
+        t.CapNhat(A);
+        t.CapNhat(A with { Khop = false, LyDo = LyDoKhongChon.SatNguoiKhac });
+        Assert.Equal(TrangThaiNhanDien.DangXet, t.CapNhat(A));
+        Assert.Equal(TrangThaiNhanDien.DangXet, t.CapNhat(A));
+        Assert.Equal(TrangThaiNhanDien.NhanRa, t.CapNhat(A));
+    }
 }

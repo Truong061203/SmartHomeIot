@@ -18,9 +18,14 @@ public static class QuyTacDieuKhien
 
     public static string Lenh(bool bat) => bat ? "ON" : "OFF";
 
+    public static bool ThanhCong(KetQuaDieuKhien kq) =>
+        kq is KetQuaDieuKhien.DaGui or KetQuaDieuKhien.DaXacNhan or KetQuaDieuKhien.DaSan;
+
     public static (KetQuaLenh, string?) VaoNhatKy(KetQuaDieuKhien kq) => kq switch
     {
-        KetQuaDieuKhien.DaGui => (KetQuaLenh.Ok, null),
+        KetQuaDieuKhien.DaGui or KetQuaDieuKhien.DaXacNhan => (KetQuaLenh.Ok, null),
+        KetQuaDieuKhien.DaSan => (KetQuaLenh.Ok, "Thiết bị đã ở trạng thái này"),
+        KetQuaDieuKhien.KhongPhanHoi => (KetQuaLenh.KhongPhanHoi, "ESP32 chưa xác nhận"),
         KetQuaDieuKhien.KhongCoQuyen => (KetQuaLenh.Chan, "Không có quyền"),
         KetQuaDieuKhien.MatKetNoi => (KetQuaLenh.Loi, "Mất kết nối"),
         KetQuaDieuKhien.QuatBiKhoa => (KetQuaLenh.Chan, "Gas đang cảnh báo, quạt giữ bật"),

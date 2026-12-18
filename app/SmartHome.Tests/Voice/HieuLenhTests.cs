@@ -14,7 +14,7 @@ public class HieuLenhTests
     [InlineData("tắt đèn hành lang", HanhDongGiongNoi.Tat, ThietBi.DenHanhLang)]
     [InlineData("bật quạt", HanhDongGiongNoi.Bat, ThietBi.Quat)]
     [InlineData("tắt quạt", HanhDongGiongNoi.Tat, ThietBi.Quat)]
-    [InlineData("bậc đèn phòng khách", HanhDongGiongNoi.Bat, ThietBi.DenPhongKhach)] // typo Whisper: "bậc" thay "bật"
+    [InlineData("bậc đèn phòng khách", HanhDongGiongNoi.Bat, ThietBi.DenPhongKhach)] // nghe sai: "bậc" thay "bật"
     public void NhanDungThietBi(string cauNoi, HanhDongGiongNoi hanhDong, ThietBi thietBi)
     {
         var ket = HieuLenh.Hieu(cauNoi);

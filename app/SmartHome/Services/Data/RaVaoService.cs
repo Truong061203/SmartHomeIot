@@ -41,6 +41,16 @@ public sealed class RaVaoService(IDbContextFactory<SmartHomeDbContext> dbFactory
         CoSuKienMoi?.Invoke(this, EventArgs.Empty);
     }
 
+    public async Task GhiCanhBaoAsync(CanhBao canhBao)
+    {
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            db.CanhBao.Add(canhBao);
+            await db.SaveChangesAsync();
+        }
+        CoSuKienMoi?.Invoke(this, EventArgs.Empty);
+    }
+
     public async Task<IReadOnlyList<SuKienGanDay>> GanDayAsync(int soDong)
     {
         await using var db = await dbFactory.CreateDbContextAsync();

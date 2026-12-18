@@ -8,7 +8,7 @@ public interface IDieuPhoiService
     // Khong nem exception cho viec binh thuong (khong quyen, mat ket noi, het gio): tra ket qua
     Task<PhanHoiMoCua> MoCuaAsync(YeuCauMoCua yeuCau, CancellationToken ct = default);
 
-    // Bat/tat den, quat (khong dung cho Cua). Chi gui lenh; trang thai that doc tu IMqttService.TrangThaiThietBi
+    // Bat/tat den, quat (khong dung cho Cua). Cho ESP32 bao state toi da ChoPhanHoiMs, khong gui lai
     Task<KetQuaDieuKhien> DieuKhienAsync(YeuCauDieuKhien yeuCau, CancellationToken ct = default);
 
     // Bao luc bat dau gui (DangGui) va luc co ket qua; goi tu thread nen. ChoLai khong bao.

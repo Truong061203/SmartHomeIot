@@ -16,3 +16,6 @@ data/
 
 # Model nhan dien (chep canh exe khi build, khong dua len git)
 /models/
+
+# Công cụ tạo giọng cục bộ và đầu ra tạm
+/tts/

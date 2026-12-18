@@ -7,9 +7,11 @@ public interface ILichSuService
 {
     Task<IReadOnlyList<DongRaVao>> RaVaoAsync(BoLocLichSu loc);
     Task<IReadOnlyList<DongNhatKy>> NhatKyAsync(BoLocLichSu loc);
-    Task<IReadOnlyList<CanhBao>> CanhBaoAsync(BoLocLichSu loc);
+    Task<IReadOnlyList<CanhBao>> CanhBaoAsync(BoLocLichSu loc, IReadOnlyList<LoaiCanhBao> loaiThay);
     Task<IReadOnlyList<NguoiLoc>> NguoiAsync();
 
-    // id null = danh dau tat ca da xem
-    Task DanhDauDaXemAsync(int? id);
+    Task DanhDauDaXemAsync(int id);
+
+    // Chi danh dau cac loai nguoi bam duoc thay, de khong mat dau chua xem cua Admin
+    Task DanhDauTatCaDaXemAsync(IReadOnlyList<LoaiCanhBao> loaiThay);
 }

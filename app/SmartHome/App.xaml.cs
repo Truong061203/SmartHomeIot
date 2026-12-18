@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -8,7 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Display;
@@ -17,7 +16,9 @@ using SmartHome.Models;
 using SmartHome.Services;
 using SmartHome.Services.Data;
 using SmartHome.Services.DieuPhoi;
+using SmartHome.Services.AnNinh;
 using SmartHome.Services.Blynk;
+using SmartHome.Services.CauHinh;
 using SmartHome.Services.Mqtt;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
@@ -54,10 +55,8 @@ public partial class App : Application
 
         _thoiDiemBatDau = DateTime.Now;
 
-        var cauHinh = new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: false)
-            .Build();
+        var (cauHinh, loiDocFile) = DocFileCauHinh();
+        var doc = DocCauHinh.Doc(cauHinh);
 
         string thuMucDuLieu = ThuMucDuLieu.Lay(cauHinh);
         string thuMucLog = Path.Combine(thuMucDuLieu, "logs");
@@ -69,8 +68,8 @@ public partial class App : Application
         _lanChay = DocLanChayTiepTheo(_duongDanLogApp);
 
         string phienBan = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
-        string broker = cauHinh["Mqtt:BrokerIp"] ?? "(chưa cấu hình)";
-        string mucLog = cauHinh["Serilog:MinimumLevel:Default"] ?? "Information";
+        string broker = doc.Mqtt.BrokerIp;
+        string mucLog = doc.Chung.MucLog;
         string khungMo() => KhungLanChay.TaoKhungMo(_lanChay, _thoiDiemBatDau, phienBan, thuMucDuLieu, broker, mucLog);
 
         // File app- co khung mo ngay, ghi truoc khi Serilog mo file de khong bi ghi de.
@@ -81,8 +80,7 @@ public partial class App : Application
         var appSink = new FileLogSink(_duongDanLogApp, dinhDang);
         _loiSink = new FileLogSink(_duongDanLogLoi, dinhDang, khungMo);
 
-        Log.Logger = new LoggerConfiguration()
-            .ReadFrom.Configuration(cauHinh)
+        Log.Logger = TaoCauHinhLog(doc)
             .Enrich.FromLogContext()
             .Enrich.With(new MaSuKienEnricher(), new CheBiMatEnricher())
             .WriteTo.Sink(_demSink)
@@ -93,6 +91,7 @@ public partial class App : Application
             .CreateLogger();
 
         GanBatLoiToanCuc();
+        GhiLoiCauHinh(doc, loiDocFile);
         GhiCanhBaoThieuModel();
 
         try
@@ -101,15 +100,16 @@ public partial class App : Application
                 .UseContentRoot(AppContext.BaseDirectory)
                 .ConfigureAppConfiguration(c => c.AddConfiguration(cauHinh))
                 .UseSerilog()
-                .ConfigureServices(DangKyDichVu)
+                .ConfigureServices((context, services) => DangKyDichVu(context, services, doc))
                 .Build();
 
             await MoCsdlAsync(_host.Services, thuMucDuLieu);
             await _host.StartAsync();
+            _ = _host.Services.GetRequiredService<INhanDangGiongNoiService>().LamNongAsync();
 
             TheoSuKien(SuKienLog.KhoiDong).Information("Khởi động xong, lần chạy #{LanChay}", _lanChay);
             _host.Services.GetRequiredService<IPhienDangNhap>().ThayDoi += KhiPhienThayDoi;
-            if (!cauHinh.GetValue<bool>("BoQuaDangNhap") || !await VaoThangAdminAsync())
+            if (!doc.Chung.BoQuaDangNhap || !await VaoThangAdminAsync())
                 await MoCuaSoDangNhapAsync();
         }
         catch (Exception ex)
@@ -176,19 +176,15 @@ public partial class App : Application
     }
 
     // Dang ky interface -> lop that. Cac Service/ViewModel moi them vao day.
-    private static void DangKyDichVu(HostBuilderContext context, IServiceCollection services)
+    private void DangKyDichVu(HostBuilderContext context, IServiceCollection services, CauHinhDoc doc)
     {
+        DangKyCauHinh(services, doc);
         string duongDanCsdl = Path.Combine(ThuMucDuLieu.Lay(context.Configuration), TenFileCsdl);
         services.AddDbContextFactory<SmartHomeDbContext>(o => o.UseSqlite($"Data Source={duongDanCsdl}"));
         services.AddSingleton<ITaiKhoanService, TaiKhoanService>();
         services.AddSingleton<IChongDoanMatKhau, ChongDoanMatKhau>();
         services.AddSingleton<IPhienDangNhap, PhienDangNhap>();
         services.AddSingleton<ICaiDatService, CaiDatService>();
-        services.AddOptions<CauHinhCamera>().Bind(context.Configuration.GetSection("Camera"));
-        services.AddOptions<CauHinhNhanDien>().Bind(context.Configuration.GetSection("NhanDien"));
-        // Gia tri Admin da luu o man Cai dat ghi de len appsettings.json
-        services.AddOptions<CauHinhNhanDien>().PostConfigure<ICaiDatService, IOptions<CauHinhCamera>>((nd, cd, cam) =>
-            cd.Doc().ThamSo?.ApDung(nd, cam.Value));
         services.AddSingleton<ICameraService, CameraService>();
         services.AddSingleton<DanhSachCameraService>();
         services.AddSingleton<IDanhSachCameraService>(sp => sp.GetRequiredService<DanhSachCameraService>());
@@ -211,22 +207,12 @@ public partial class App : Application
             thamSo => ActivatorUtilities.CreateInstance<ThemSuaThanhVienViewModel>(sp, thamSo));
         services.AddSingleton<IKhuonMatService, KhuonMatService>();
         services.AddSingleton<IRaVaoService, RaVaoService>();
-        services.Configure<CauHinhKhoaMatKhau>(context.Configuration.GetSection("KhoaMatKhau"));
-        services.Configure<CauHinhMqtt>(context.Configuration.GetSection("Mqtt"));
         services.AddSingleton<MqttService>();
         services.AddSingleton<IMqttService>(sp => sp.GetRequiredService<MqttService>());
         services.AddHostedService(sp => sp.GetRequiredService<MqttService>());
         services.AddSingleton<BlynkService>();
         services.AddSingleton<IBlynkService>(sp => sp.GetRequiredService<BlynkService>());
         services.AddHostedService(sp => sp.GetRequiredService<BlynkService>());
-        services.AddSingleton(sp => new DieuPhoiCauHinh(
-            TimeSpan.FromMilliseconds(sp.GetRequiredService<IOptions<CauHinhMqtt>>().Value.ChoPhanHoiMs),
-            () =>
-            {
-                var nd = sp.GetRequiredService<IOptions<CauHinhNhanDien>>().Value;
-                return TimeSpan.FromSeconds(nd.ChoGiay);
-            },
-            context.Configuration.GetValue<bool>("DieuPhoi:CheDoMock")));
         services.AddSingleton<INhatKyLenhService, NhatKyLenhService>();
         services.AddSingleton<ILichSuService, LichSuService>();
         services.AddSingleton<IDieuPhoiService, DieuPhoiService>();
@@ -247,11 +233,17 @@ public partial class App : Application
         services.AddTransient<Func<TongQuanViewModel>>(sp => () => ActivatorUtilities.CreateInstance<TongQuanViewModel>(sp));
         services.AddTransient<Func<KetNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<KetNoiViewModel>(sp));
         services.AddTransient<Func<CaiDatViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CaiDatViewModel>(sp));
+        services.AddSingleton<ILoaService, LoaService>();
+        services.AddSingleton<IAmBaoService, AmBaoService>();
+        services.AddSingleton<CanhBaoService>();
+        services.AddSingleton<ICanhBaoService>(sp => sp.GetRequiredService<CanhBaoService>());
+        services.AddHostedService(sp => sp.GetRequiredService<CanhBaoService>());
+        services.AddTransient<Func<CanhBaoNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<CanhBaoNoiViewModel>(sp));
         services.AddSingleton<IGhiAmService, GhiAmService>();
-        services.AddSingleton<INhanDangGiongNoiService, NhanDangGiongNoiService>();
+        services.AddSingleton<INhanDangGiongNoiService, ZipformerService>();
         services.AddTransient(sp => new GiongNoiDichVu(
             sp.GetRequiredService<IGhiAmService>(), sp.GetRequiredService<INhanDangGiongNoiService>(),
-            sp.GetRequiredService<IDieuPhoiService>(), sp.GetRequiredService<IMqttService>()));
+            sp.GetRequiredService<IDieuPhoiService>(), sp.GetRequiredService<IMqttService>(), sp.GetRequiredService<ILoaService>()));
         services.AddTransient<Func<GiongNoiViewModel>>(sp => () => ActivatorUtilities.CreateInstance<GiongNoiViewModel>(sp));
         services.AddTransient<ThongTinDuLieu>();
         services.AddTransient<Func<DoiPinViewModel>>(sp => () => ActivatorUtilities.CreateInstance<DoiPinViewModel>(sp));

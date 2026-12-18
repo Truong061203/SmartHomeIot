@@ -35,6 +35,14 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="HienKhiDoc" TargetType="FrameworkElement">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangDoc">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="HienKhiKhongCoMic" TargetType="FrameworkElement">
             <Setter Property="Visibility" Value="Collapsed"/>
             <Style.Triggers>
@@ -79,6 +87,10 @@
                     <Setter Property="Background" Value="{StaticResource BrushDanger}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding TrangThai}" Value="DangXuLy">
+                    <Setter Property="Background" Value="{StaticResource BrushMicBusy}"/>
+                    <Setter Property="IsEnabled" Value="False"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding TrangThai}" Value="DangDoc">
                     <Setter Property="Background" Value="{StaticResource BrushMicBusy}"/>
                     <Setter Property="IsEnabled" Value="False"/>
                 </DataTrigger>
@@ -166,7 +178,11 @@
 
     <DockPanel Margin="32" LastChildFill="True">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-            <TextBlock Text="Giọng nói" Style="{StaticResource TextPageTitle}"/>
+            <DockPanel>
+                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Content="Đọc phản hồi · Hoài My"
+                          IsChecked="{Binding DocPhanHoi}" ToolTip="Bỏ chọn để dừng đọc và tắt loa cho trang này"/>
+                <TextBlock Text="Giọng nói" Style="{StaticResource TextPageTitle}"/>
+            </DockPanel>
             <TextBlock Text="Bấm micro và nói lệnh, ví dụ &quot;bật đèn phòng khách&quot;"
                        Style="{StaticResource TextSub}" Margin="0,4,0,0"/>
         </StackPanel>
@@ -222,7 +238,7 @@
                             <TextBlock Style="{StaticResource HienKhiRanh}" HorizontalAlignment="Center" Margin="0,16,0,0">
                                 <Run Text="Bấm micro để nói" FontWeight="Bold"/>
                             </TextBlock>
-                            <TextBlock Text="Bấm lại để gửi · hoặc phím Space · tiếng Việt, chạy offline trên máy"
+                            <TextBlock Text="Tự dừng khi nói xong · Bấm lại hoặc nhấn Space để gửi ngay"
                                        Style="{StaticResource HienKhiRanh}" FontSize="13"
                                        Foreground="{StaticResource BrushTextMuted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
 
@@ -231,14 +247,16 @@
                                 <Run Text="{Binding SoGiayDaGhi, Mode=OneWay}" FontWeight="Bold"/>
                                 <Run Text=" giây" FontWeight="Bold"/>
                             </TextBlock>
-                            <TextBlock Text="Bấm lại để gửi · tối đa 8 giây" Style="{StaticResource HienKhiGhi}"
+                            <TextBlock Text="Tự gửi khi ngừng nói 0,8 giây · tối đa 8 giây" Style="{StaticResource HienKhiGhi}"
                                        FontSize="13" Foreground="{StaticResource BrushTextMuted}"
                                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
 
+                            <TextBlock Text="Hoài My đang đọc…" Style="{StaticResource HienKhiDoc}"
+                                       HorizontalAlignment="Center" FontWeight="Bold" Margin="0,16,0,0"/>
                             <TextBlock Style="{StaticResource HienKhiXuLy}" HorizontalAlignment="Center" Margin="0,16,0,0">
                                 <Run Text="Đang chuyển thành chữ…" FontWeight="Bold"/>
                             </TextBlock>
-                            <TextBlock Text="Whisper chạy trên máy, không cần Internet" Style="{StaticResource HienKhiXuLy}"
+                            <TextBlock Text="Nhận dạng trên máy, không cần Internet" Style="{StaticResource HienKhiXuLy}"
                                        FontSize="13" Foreground="{StaticResource BrushTextMuted}"
                                        HorizontalAlignment="Center" Margin="0,4,0,0"/>
 

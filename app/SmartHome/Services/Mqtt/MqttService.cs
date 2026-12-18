@@ -27,7 +27,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     private int _soLanThu;
     private volatile bool _esp32Online;
     private volatile TrangThaiCua _cua = TrangThaiCua.KhongRo;
-    private readonly ConcurrentDictionary<ThietBi, bool> _thietBi = new();
+    private readonly ConcurrentDictionary<ThietBi, (bool Bat, bool GiaLap)> _thietBi = new();
     private volatile bool _quatKhoaGas;
     private long _tinMoiTruongCuoi;
     private volatile MoiTruong? _moiTruong;
@@ -49,17 +49,22 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     public bool QuatBiKhoaGas => _quatKhoaGas;
     public MoiTruong? MoiTruongCuoi => _moiTruong;
     public TrangThaiCua Cua => _cua;
-    public bool? TrangThaiThietBi(ThietBi thietBi) => _thietBi.TryGetValue(thietBi, out bool bat) ? bat : null;
+    public bool? TrangThaiThietBi(ThietBi thietBi) => _thietBi.TryGetValue(thietBi, out var tin) ? tin.Bat : null;
+
+    public bool? TrangThaiTuEsp32(ThietBi thietBi) =>
+        _thietBi.TryGetValue(thietBi, out var tin) && !tin.GiaLap ? tin.Bat : null;
 
     public void GhiTrangThaiGiaLap(ThietBi thietBi, bool bat)
     {
-        _thietBi[thietBi] = bat;
+        _thietBi[thietBi] = (bat, true);
         TrangThaiDoi?.Invoke(this, EventArgs.Empty);
     }
 
     public event EventHandler? TrangThaiDoi;
+    public event EventHandler<TrangThaiMoi>? CoTrangThaiMoi;
     public event EventHandler<KetQuaCuaEsp32>? CoKetQuaCua;
     public event EventHandler<KetQuaCuaEsp32>? CoKetQuaPin;
+    public event EventHandler? CoDotNhap;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -87,6 +92,20 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
             return;
         }
         if (_vongLap != null) await _vongLap;
+    }
+
+    // Doi broker trong appsettings.json: ngat ket noi cu, vong lap tu noi lai voi dia chi moi trong 5 s
+    public async Task KetNoiLaiAsync()
+    {
+        _logger.LogInformation(SuKienLog.KetNoiBroker, "Đổi broker sang {Broker}:{Port}, kết nối lại", _cauHinh.BrokerIp, _cauHinh.Port);
+        try
+        {
+            if (_client.IsConnected) await _client.DisconnectAsync();
+        }
+        catch (Exception ex) when (ex is MQTTnet.Exceptions.MqttCommunicationException or InvalidOperationException)
+        {
+            _logger.LogDebug(ex, "Ngắt kết nối cũ lỗi, vòng lặp vẫn tự nối lại");
+        }
     }
 
     public async Task<bool> GuiAsync(string topic, string payload, CancellationToken ct = default)
@@ -227,14 +246,17 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 }
                 DocMoiTruong(payload);
                 break;
+            case MqttPayload.TopicCanhBao:
+                DocCanhBao(payload, e.ApplicationMessage.Retain);
+                break;
             default:
-                DocStateThietBi(topic, payload);
+                DocStateThietBi(topic, payload, e.ApplicationMessage.Retain);
                 break;
         }
         return Task.CompletedTask;
     }
 
-    private void DocStateThietBi(string topic, string payload)
+    internal void DocStateThietBi(string topic, string payload, bool tinCu)
     {
         if (MqttPayload.ThietBiTheoTopicState(topic) is not { } thietBi) return;
         if (MqttPayload.DocBatTat(payload) is not { } bat)
@@ -242,8 +264,19 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
             _logger.LogWarning("Bỏ qua {Topic} vì payload sai dạng: {Payload}", topic, payload);
             return;
         }
-        _thietBi[thietBi] = bat;
+        _thietBi[thietBi] = (bat, false);
         TrangThaiDoi?.Invoke(this, EventArgs.Empty);
+        if (!tinCu) CoTrangThaiMoi?.Invoke(this, new TrangThaiMoi(thietBi, bat));
+    }
+
+    // Gas da co trong home/moitruong nen chi lay DOT_NHAP, tranh bao trung
+    internal void DocCanhBao(string payload, bool tinCu)
+    {
+        if (tinCu) return;
+        string? loai = MqttPayload.DocLoaiCanhBao(payload);
+        if (loai == "DOT_NHAP") CoDotNhap?.Invoke(this, EventArgs.Empty);
+        else if (loai != "GAS")
+            _logger.LogWarning("Bỏ qua {Topic} vì payload sai dạng: {Payload}", MqttPayload.TopicCanhBao, payload);
     }
 
     // Chi bao doi khi trang thai khoa quat doi (tin nay den moi 5 s)

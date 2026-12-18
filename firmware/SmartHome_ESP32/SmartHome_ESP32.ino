@@ -7,7 +7,8 @@
   - Publish .../state (retained) moi khi den/quat doi, home/moitruong moi 5 s.
   - Last Will home/esp32/status = offline; ket noi xong publish online (retained).
   - Cua, gas, van tay, PIN van chay tai cho khi mat Wi-Fi/broker.
-  - S6c: cua qua MQTT (home/cua/set, kiem tra NTP + han 10 s + khoa tam), doi PIN qua home/cua/pin/set. Canh bao JSON: de S6d.
+  - S6c: cua qua MQTT (home/cua/set, kiem tra NTP + han 10 s + khoa tam), doi PIN qua home/cua/pin/set.
+  - Canh bao gas, dot nhap gui JSON qua home/canhbao (QoS 0, mat mang luc do thi mat tin; gui lai de S6d).
 
   Cap nhat V2.4 (giu lai):
   - LCD 20x4 hien thi tieng Viet khong dau.
@@ -360,6 +361,7 @@ const char* TOPIC_CUA_KETQUA    = "home/cua/ketqua";
 const char* TOPIC_PIN_SET       = "home/cua/pin/set";
 const char* TOPIC_PIN_KETQUA    = "home/cua/pin/ketqua";
 const char* TOPIC_PIN_SUKIEN    = "home/cua/pin/sukien";
+const char* TOPIC_CANH_BAO      = "home/canhbao";
 const long  HAN_LENH_TU_XA      = 10;          // giay: lech qua thi bo lenh
 const long  MUI_GIO_GIAY        = 7 * 3600;    // UTC+7
 const char* MQTT_CLIENT_ID      = "smarthome-esp32";
@@ -373,9 +375,14 @@ void publishTrangThai(const char* topic, bool bat) {
   mqtt.publish(topic, bat ? "ON" : "OFF", true);
 }
 
-// Canh bao: S6b chi ghi log. Dinh dang JSON qua MQTT lam o S6d.
-void guiBaoDong(String noiDung) {
+// loai: GAS / DOT_NHAP. Khong retained de app mo lai khong bao canh bao cu. ts=0 khi chua co gio NTP.
+void guiBaoDong(const char* loai, const String& noiDung) {
   ghiLog("CANH_BAO", noiDung);
+  if (!mqtt.connected()) return;
+  time_t bayGio = time(nullptr);
+  long ts = bayGio > 1700000000 ? (long)bayGio : 0;
+  String s = String("{\"type\":\"") + loai + "\",\"ts\":" + String(ts) + "}";
+  if (!mqtt.publish(TOPIC_CANH_BAO, s.c_str(), false)) ghiLog("CANH_BAO", "Gui MQTT that bai");
 }
 
 // ================= BUZZER =================
@@ -613,7 +620,7 @@ void xuLySaiXacThuc(String nguonSai) {
     hienThiKhoaTam();
     capNhatCoiBaoDong();
 
-    guiBaoDong("Canh bao dot nhap: Sai PIN/Van tay qua 3 lan");
+    guiBaoDong("DOT_NHAP", "Canh bao dot nhap: Sai PIN/Van tay qua 3 lan");
   } else {
     delay(500);
     hienThiManHinhCho();
@@ -1051,7 +1058,7 @@ void xuLyTrangThaiGas() {
           thoiDiemBatCanhBaoGas = millis();
           ghiLog("GAS", "AN TOAN -> CANH BAO");
           datQuatHut(true, false);
-          guiBaoDong("Canh bao khi gas vuot nguong");
+          guiBaoDong("GAS", "Canh bao khi gas vuot nguong");
         }
       } else {
         soLanGasVuotNguong = 0;

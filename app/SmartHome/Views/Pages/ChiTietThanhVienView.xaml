@@ -31,18 +31,19 @@
 
       <TextBlock Text="ẢNH KHUÔN MẶT" Style="{StaticResource LabelCaps}" Margin="0,20,0,8"/>
       <Border Style="{StaticResource AnhMatLon}" ClipToBounds="True">
-        <Grid>
         <Image Source="{Binding DangChon.AnhDaiDien}" Stretch="Uniform"/>
-        <Border Background="{StaticResource BrushLopPhuAnhMat}"/>
-        <StackPanel VerticalAlignment="Bottom" Margin="14">
-          <Border DataContext="{Binding DangChon}" Style="{StaticResource BadgeMat}">
-            <TextBlock Text="{Binding NhanMat}" Style="{StaticResource BadgeMatText}"/>
-          </Border>
-          <TextBlock Text="{Binding DangChon.MoTaMat}" Style="{StaticResource TextBase}" FontSize="13" Margin="0,6,0,0"
-                     Foreground="{StaticResource BrushTextOnPrimary}" TextWrapping="Wrap"/>
-        </StackPanel>
-        </Grid>
       </Border>
+      <StackPanel DataContext="{Binding DangChon}" Margin="0,12,0,0">
+        <Border Style="{StaticResource BadgeMat}">
+          <TextBlock Text="{Binding NhanMat}" Style="{StaticResource BadgeMatText}"/>
+        </Border>
+        <Border Style="{StaticResource KhungMoTaMat}">
+          <StackPanel>
+            <TextBlock Text="{Binding TieuDeTrungMat}" Style="{StaticResource TieuDeTrungMatText}"/>
+            <TextBlock Text="{Binding MoTaMat}" Style="{StaticResource MoTaMatText}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
       <DockPanel Style="{StaticResource DongChiTiet}" Margin="0,16,0,0">
         <TextBlock DockPanel.Dock="Right" Text="{Binding DangChon.TaiKhoanHienThi}" Style="{StaticResource ChiTietGiaTri}"/>

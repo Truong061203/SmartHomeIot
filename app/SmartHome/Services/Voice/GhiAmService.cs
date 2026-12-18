@@ -3,86 +3,71 @@ using SmartHome.Services.Interfaces;
 
 namespace SmartHome.Services.Voice;
 
-// Ghi am 16kHz mono bang NAudio (WaveInEvent). Dang ky Singleton, khong giu thiet bi
-// giua cac lan ghi (chi mo WaveInEvent luc BatDau, dong luc DungLaiAsync).
 public sealed class GhiAmService : IGhiAmService, IDisposable
 {
-    private const int TanSo = 16000;
-    private const int GiayToiDa = 8;
-
     private readonly object _khoa = new();
-    private readonly List<byte> _dem = [];
-    private WaveInEvent? _waveIn;
+    private Action? _dung;
+    private bool _dangDung;
 
     public bool CoMicro => WaveInEvent.DeviceCount > 0;
-    public bool DangGhi { get; private set; }
-
     public event EventHandler<float>? MucAmThanhDoi;
-    public event EventHandler<float[]>? TuDongDung;
 
-    public void BatDau()
+    public Task<float[]> GhiAsync() =>
+        GhiAsync(new WaveInEvent { WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 50 });
+
+    internal async Task<float[]> GhiAsync(IWaveIn mic)
     {
-        if (DangGhi || !CoMicro) return;
+        using var thietBi = mic;
+        var ketQua = new TaskCompletionSource<float[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var loc = new BoLocGiongNoi();
 
-        lock (_khoa) _dem.Clear();
-        _waveIn = new WaveInEvent { WaveFormat = new WaveFormat(TanSo, 16, 1), BufferMilliseconds = 100 };
-        _waveIn.DataAvailable += KhiCoDuLieu;
-        _waveIn.StartRecording();
-        DangGhi = true;
-    }
-
-    public Task<float[]> DungLaiAsync()
-    {
-        if (!DangGhi) return Task.FromResult(Array.Empty<float>());
-
-        _waveIn!.StopRecording();
-        return Task.FromResult(DongVaLayMau());
-    }
-
-    private void KhiCoDuLieu(object? sender, WaveInEventArgs e)
-    {
-        lock (_khoa) _dem.AddRange(e.Buffer.AsSpan(0, e.BytesRecorded).ToArray());
-
-        MucAmThanhDoi?.Invoke(this, TinhMucAmThanh(e.Buffer, e.BytesRecorded));
-
-        if (_dem.Count >= TanSo * 2 * GiayToiDa)
+        void KhiCoDuLieu(object? sender, WaveInEventArgs e)
         {
-            _waveIn?.StopRecording();
-            TuDongDung?.Invoke(this, DongVaLayMau());
+            loc.Them(e.Buffer.AsSpan(0, e.BytesRecorded));
+            MucAmThanhDoi?.Invoke(this, loc.Muc);
+            if (loc.NenDung) Dung();
+        }
+
+        void KhiDung(object? sender, StoppedEventArgs e)
+        {
+            if (e.Exception != null) ketQua.TrySetException(e.Exception);
+            else ketQua.TrySetResult(loc.LayMau());
+        }
+
+        lock (_khoa)
+        {
+            if (_dung != null) throw new InvalidOperationException("Micro đang bận");
+            _dangDung = false;
+            _dung = () =>
+            {
+                try { mic.StopRecording(); }
+                catch (Exception ex) { ketQua.TrySetException(ex); }
+            };
+        }
+        try
+        {
+            mic.DataAvailable += KhiCoDuLieu;
+            mic.RecordingStopped += KhiDung;
+            mic.StartRecording();
+            return await ketQua.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            mic.DataAvailable -= KhiCoDuLieu;
+            mic.RecordingStopped -= KhiDung;
+            lock (_khoa) _dung = null;
         }
     }
 
-    // RMS chuan hoa 0..1, de ve thanh song (khong can chinh xac tuyet doi)
-    private static float TinhMucAmThanh(byte[] buffer, int soByte)
+    public void Dung()
     {
-        if (soByte < 2) return 0f;
-        long tongBinhPhuong = 0;
-        int soMau = soByte / 2;
-        for (int i = 0; i < soMau; i++)
+        lock (_khoa)
         {
-            short mau = BitConverter.ToInt16(buffer, i * 2);
-            tongBinhPhuong += (long)mau * mau;
+            if (_dung == null || _dangDung) return;
+            _dangDung = true;
+            _dung();
         }
-        double rms = Math.Sqrt(tongBinhPhuong / (double)soMau);
-        return (float)Math.Clamp(rms / short.MaxValue * 4, 0, 1);
     }
 
-    private float[] DongVaLayMau()
-    {
-        _waveIn?.Dispose();
-        _waveIn = null;
-        DangGhi = false;
-
-        byte[] bytes;
-        lock (_khoa) bytes = _dem.ToArray();
-
-        var mau = new float[bytes.Length / 2];
-        for (int i = 0; i < mau.Length; i++) mau[i] = BitConverter.ToInt16(bytes, i * 2) / (float)short.MaxValue;
-        return mau;
-    }
-
-    public void Dispose()
-    {
-        _waveIn?.Dispose();
-    }
+    public void Dispose() => Dung();
 }

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using SmartHome.Helpers;
 using SmartHome.Models;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
@@ -11,13 +12,14 @@ using SmartHome.ViewModels.Base;
 namespace SmartHome.ViewModels;
 
 // Man Lich su (LS11-LS24): 3 tab Ra vao, Nhat ky lenh, Canh bao.
-// Admin xem cua ca nha; Thanh vien chi thay ra vao va lenh cua minh.
+// Admin xem cua ca nha; Thanh vien chi thay ra vao va lenh cua minh, canh bao gas va ket noi.
 public sealed partial class LichSuViewModel : ViewModelBase
 {
     private const string TatCa = "Tất cả";
 
     private readonly ILichSuService _lichSu;
     private readonly NguoiDungPhien _nguoi;
+    private readonly IReadOnlyList<LoaiCanhBao> _loaiThay;
     private IReadOnlyList<DongRaVao> _raVao = [];
     private IReadOnlyList<DongNhatKy> _nhatKy = [];
     private bool _daKhoiTao;
@@ -28,6 +30,9 @@ public sealed partial class LichSuViewModel : ViewModelBase
         _lichSu = lichSu;
         _nguoi = phien.HienTai ?? throw new InvalidOperationException("Mở màn Lịch sử khi chưa đăng nhập");
         XemTatCa = PhanQuyen.XemLichSuTatCa(_nguoi.VaiTro);
+        _loaiThay = PhanQuyen.LoaiCanhBaoThay(_nguoi.VaiTro);
+        DanhSachLoai = [TatCa, .. new[] { LoaiCanhBao.NguoiLa, LoaiCanhBao.DotNhap, LoaiCanhBao.Gas, LoaiCanhBao.Offline }
+            .Where(_loaiThay.Contains).Select(NhanLichSu.Loai)];
         _ = KhoiTaoAsync();
     }
 
@@ -43,7 +48,7 @@ public sealed partial class LichSuViewModel : ViewModelBase
     public IReadOnlyList<string> DanhSachNguon { get; } = [TatCa, "Khuôn mặt", "Giọng nói", "Nút trên app", "Từ xa (Blynk)"];
     public IReadOnlyList<string> DanhSachThietBi { get; } =
         [TatCa, "Đèn phòng khách", "Đèn phòng ngủ", "Đèn hành lang", "Quạt hút", "Cửa"];
-    public IReadOnlyList<string> DanhSachLoai { get; } = [TatCa, "Người lạ", "Đột nhập", "Gas", "Kết nối"];
+    public IReadOnlyList<string> DanhSachLoai { get; }
 
     public ObservableCollection<DongRaVaoHien> DongRaVao { get; } = [];
     public ObservableCollection<DongNhatKyHien> DongNhatKy { get; } = [];
@@ -121,7 +126,7 @@ public sealed partial class LichSuViewModel : ViewModelBase
     [RelayCommand]
     private Task DanhDauTatCaAsync() => ChayAsync(async () =>
     {
-        await _lichSu.DanhDauDaXemAsync(null);
+        await _lichSu.DanhDauTatCaDaXemAsync(_loaiThay);
         await NapAsync();
     });
 
@@ -166,7 +171,7 @@ public sealed partial class LichSuViewModel : ViewModelBase
             var loc = TaoBoLoc();
             if (Tab == 0) _raVao = await _lichSu.RaVaoAsync(loc);
             else if (Tab == 1) _nhatKy = await _lichSu.NhatKyAsync(loc);
-            _canhBao = await _lichSu.CanhBaoAsync(loc with { NguoiDungId = null });
+            _canhBao = await _lichSu.CanhBaoAsync(loc with { NguoiDungId = null }, _loaiThay);
             Loi = null;
             Dung();
         }

@@ -4,20 +4,20 @@
 
 `firmware/SmartHome_ESP32/SmartHome_ESP32.ino`
 
-> **Hiện trạng ngày 13/12/2026:** sketch trong repo là V3.0-S6c: đã gỡ Blynk SDK, điều khiển đèn/quạt và mở cửa qua MQTT, đổi PIN qua MQTT. **Mới sửa mã, chưa biên dịch, chưa thử trên mạch** (việc A3-01, xong trước 16/12). Trạng thái và việc tiếp theo xem ở [CLAUDE.md mục 0](CLAUDE.md). Blynk sẽ do app C# lo (xem [Kiến trúc V3.0](#kiến-trúc-v30-dự-kiến)).
+> **Firmware hiện tại là V3.0-S6c.** ESP32 dùng MQTT qua Mosquitto để điều khiển đèn, quạt, cửa, đổi PIN và gửi trạng thái, số đo môi trường, cảnh báo. Ứng dụng C# kết nối Blynk để điều khiển và theo dõi từ xa. Sketch đã biên dịch thành công ngày 18/12/2026. [Hướng dẫn nạp firmware](firmware/README.md)
 >
-> **Cách thử S6b/S6c:**
+> **Cách thử kết nối MQTT**
 > 1. Arduino IDE: cài thư viện **PubSubClient** (Nick O'Leary).
 > 2. Laptop: cài Mosquitto, thêm `listener 1883` và `allow_anonymous true` vào `mosquitto.conf` (chỉ để thử trong mạng nhà), mở cổng 1883 ở Windows Firewall, chạy `ipconfig` lấy IP LAN.
 > 3. `secrets.h`: điền SSID/mật khẩu Wi-Fi 2,4 GHz và thêm `#define MQTT_BROKER_IP "<IP laptop>"`. Để trống thì chạy offline.
-> 4. Nạp sketch, Serial 115200. Thấy `MQTT: Da ket noi` là đạt bước nối.
+> 4. Nạp sketch và mở Serial Monitor ở `115200`. Kiểm tra log `[MQTT] Da ket noi` và giá trị `online` tại `home/esp32/status`.
 > 5. MQTT Explorer nối tới IP laptop, cổng 1883. Publish `ON`/`OFF` vào `home/den/phongkhach|phongngu|hanhlang/set` và `home/quat/set`; đối chiếu relay với `.../state`.
 > 6. Xem `home/moitruong` (JSON mỗi 5 s). Ngắt Wi-Fi ESP32 thì `home/esp32/status` thành `offline`.
 > 7. Cửa (S6c): chờ Serial báo đã có giờ NTP, publish `{"cmd":"OPEN","by":"test","ts":<epoch giây hiện tại>}` vào `home/cua/set`. Cửa mở, `home/cua/state` thành `MO` rồi `DONG`, `home/cua/ketqua` báo kết quả. Gửi lại với `ts` cũ hơn 10 s thì bị bỏ (`TRE`).
 >
 > Khi mất Wi-Fi hoặc broker, cửa, gas, vân tay, PIN vẫn chạy tại chỗ; ESP32 tự nối lại (Wi-Fi 30 s, broker 10 s). Mỗi lần thử nối broker có thể chặn tối đa khoảng 2 s.
 
-## Kiến trúc V3.0 dự kiến
+## Kiến trúc V3.0
 
 ```text
 Điện thoại/web ◄──► Blynk Cloud ◄── HTTPS ──► App C# tại nhà ◄──► Mosquitto ◄──► ESP32
@@ -42,7 +42,7 @@
 - Bật đèn hành lang theo PIR.
 - Bật/tắt đèn phòng khách và phòng ngủ bằng cảm ứng touch.
 - Hiển thị trạng thái trên 2 LCD I2C.
-- Điều khiển đèn/quạt và gửi dữ liệu môi trường qua MQTT (Blynk do app C# phản chiếu sau này).
+- Điều khiển đèn/quạt và gửi dữ liệu môi trường qua MQTT. App C# phản chiếu trạng thái lên dashboard Blynk khi đã cấu hình kết nối.
 
 ## Cấu trúc thư mục dự án
 
@@ -53,17 +53,22 @@ SmartHomeIot/
 ├── CLAUDE.md                       # Quyết định đã chốt + luật làm việc (cho AI)
 ├── Đặc tả chức năng...md           # Đặc tả chức năng của đồ án tốt nghiệp
 ├── .gitignore
+├── app/
+│   ├── SmartHome.sln
+│   ├── SmartHome/                  # Ứng dụng C# WPF
+│   └── SmartHome.Tests/            # Bộ test .NET
 ├── firmware/
 │   ├── README.md
 │   └── SmartHome_ESP32/
 │       └── SmartHome_ESP32.ino      # Chương trình nạp ESP32
 └── docs/
     ├── firmware-v3-plan.md         # Kế hoạch firmware V3.0 (MQTT) đã duyệt
+    ├── blynk-dashboard.md          # Thiết lập điều khiển từ xa
+    ├── huong-dan-giong-noi.md       # Cài đặt và kiểm tra Zipformer
+    ├── archive/                    # Ghi chú kỹ thuật lịch sử
     └── course-project/             # Tài liệu đồ án cơ sở ngành
         └── report.docx
 ```
-
-Chỉ tạo thư mục khi có nội dung cần lưu. Các thư mục cho app C#, phần cứng và tài liệu tốt nghiệp sẽ được bổ sung khi có nội dung tương ứng.
 
 ### Tài liệu dự án
 
@@ -71,6 +76,8 @@ Chỉ tạo thư mục khi có nội dung cần lưu. Các thư mục cho app C#
 - [Đặc tả chức năng V3.0](%C4%90%E1%BA%B7c%20t%E1%BA%A3%20ch%E1%BB%A9c%20n%C4%83ng%20%E2%80%93%20Nh%C3%A0%20th%C3%B4ng%20minh%20%28App%20desktop%20C%23%20%2B%20ESP32%29.md)
 - [Kế hoạch firmware V3.0](docs/firmware-v3-plan.md)
 - [Báo cáo đồ án cơ sở ngành](docs/course-project/report.docx)
+- [Cài đặt và kiểm tra giọng nói offline](docs/huong-dan-giong-noi.md)
+- [Thiết lập dashboard Blynk](docs/blynk-dashboard.md)
 
 ## Cấu hình Wi-Fi và MQTT
 
@@ -130,8 +137,9 @@ Khi khởi động, code ép tất cả relay về OFF. Riêng MQ2 được bỏ
 | `home/cua/ketqua` | ra | `{"by":..,"kq":..}`, ví dụ `TRE`, `KHOA_TAM`, `CHUA_CO_GIO` khi bị từ chối |
 | `home/cua/pin/set` | vào ESP32 | đổi PIN, chi tiết ở [kế hoạch firmware](docs/firmware-v3-plan.md#lát-3--s6c-cửa-qua-mqtt-và-kiểm-tra-an-toàn) |
 | `home/cua/pin/ketqua`, `home/cua/pin/sukien` | ra | kết quả đổi PIN; báo PIN vừa đổi tại keypad (không kèm PIN) |
+| `home/canhbao` | ra | Cảnh báo gas hoặc xác thực sai nhiều lần, JSON gồm `type` (`GAS` hoặc `DOT_NHAP`) và `ts`. Gửi QoS 0, không retained |
 
-Cảnh báo gas và sai xác thực hiện chỉ ghi log Serial; gửi qua MQTT làm ở S6d.
+Firmware ghi cảnh báo trên Serial và gửi MQTT nếu broker đang kết nối.
 
 ## Cách test nhanh
 
@@ -258,7 +266,7 @@ Thư mục `Archive/` chỉ để giữ các bản cũ trên máy local. Các fi
 
 Các bản cũ gồm:
 
-- `Admin_BaoDong_NoEmail_V2_5.ino`: bản gần nhất với production.
+- `Admin_BaoDong_NoEmail_V2_5.ino`: bản lưu V2.5 trước khi chuyển sang MQTT.
 - `Admin_ThongBao_NoEmail_V2_4.ino`: bản admin cũ hơn.
 - `TiengViet_Blynk_5s_V2_3.ino`: bản Việt hóa, gửi Blynk mỗi 5 giây.
 - `GasState_Blynk_NoEmail_V2_1.ino`: bản tập trung vào logic gas.

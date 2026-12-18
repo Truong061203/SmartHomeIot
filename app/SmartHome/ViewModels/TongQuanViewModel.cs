@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using SmartHome.Helpers;
 using SmartHome.Models;
 using SmartHome.Services.Interfaces;
+using SmartHome.Services.Security;
 using SmartHome.ViewModels.Base;
 
 namespace SmartHome.ViewModels;
@@ -148,8 +149,8 @@ public sealed partial class TongQuanViewModel : ViewModelBase, IDisposable
     {
         if (LaKhach) return;
         var bayGio = DateTime.Now;
-        var ds = await _lichSu.CanhBaoAsync(new BoLocLichSu(bayGio.AddDays(-30), bayGio.AddMinutes(1), null));
-        var hien = ds.Where(c => LaAdmin || (c.Loai != LoaiCanhBao.NguoiLa && c.Loai != LoaiCanhBao.DotNhap)).ToList();
+        var hien = await _lichSu.CanhBaoAsync(
+            new BoLocLichSu(bayGio.AddDays(-30), bayGio.AddMinutes(1), null), PhanQuyen.LoaiCanhBaoThay(_nguoi.VaiTro));
         CanhBao.Clear();
         foreach (var c in hien.Take(3)) CanhBao.Add(new CanhBaoTongQuan(c));
         int moi = hien.Count(c => !c.DaXem);

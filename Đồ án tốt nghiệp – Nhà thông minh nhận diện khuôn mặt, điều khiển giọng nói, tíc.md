@@ -35,8 +35,8 @@ Bạn phải thiết kế "bức tranh tổng" trước khi làm: hệ thống c
 ### Nhiệm vụ 2 – AI + bộ điều khiển + giao diện
 
 - **Mô-đun AI nhận diện khuôn mặt**: phát hiện mặt → trích đặc trưng → so khớp với danh sách người đã đăng ký → trả về tên + độ tin cậy.
-- **Mô-đun xử lý giọng nói**: chuyển giọng nói thành chữ (STT) → hiểu ý định (intent: bật/tắt, thiết bị, phòng) → sinh lệnh điều khiển.
-- **Cơ chế phối hợp với bộ điều khiển**: AI chạy trên máy trung tâm, gửi lệnh xuống vi điều khiển (ví dụ ESP32) qua một giao thức thống nhất (thường dùng MQTT), vi điều khiển báo lại trạng thái thật.
+- **Mô-đun xử lý giọng nói** dùng Zipformer-vi int8 qua Sherpa-ONNX để chuyển tiếng Việt thành chữ offline, sau đó phân tích hành động, thiết bị và vị trí.
+- **Cơ chế phối hợp với bộ điều khiển**. App C# trên laptop gửi lệnh qua Mosquitto, còn firmware ESP32 V3.0-S6c thực thi và báo trạng thái qua MQTT.
 - **Website/app desktop**: hiển thị trạng thái thiết bị, giá trị cảm biến, nút điều khiển, lịch sử ra vào.
 
 ### Nhiệm vụ 3 – Mô hình thực nghiệm và đánh giá
@@ -57,47 +57,42 @@ Chạy các kịch bản cụ thể (mục 8), ghi kết quả vào bảng, rồ
 
 ## 4. Kiến trúc tổng thể (đề xuất)
 
-Đề tài không quy định phần cứng cụ thể, nên dưới đây là một kiến trúc 4 tầng phổ biến, bạn chỉnh theo thiết bị thực tế:
+Kiến trúc của bản triển khai hiện tại gồm app C# và Mosquitto trên laptop, ESP32 trong mạng nội bộ và dashboard Blynk để truy cập từ xa.
 
 ```mermaid
 flowchart TB
-  subgraph UI["Tầng giao diện"]
-    WEB["Website"]
-    APP["App desktop"]
-  end
-  subgraph SV["Tầng server / cloud"]
-    API["Backend API + xác thực, phân quyền"]
-    DB[("Cơ sở dữ liệu")]
-    BRK["MQTT Broker"]
-  end
-  subgraph HUB["Tầng xử lý trung tâm (Raspberry Pi / mini PC)"]
-    FACE["AI nhận diện khuôn mặt"]
-    VOICE["AI xử lý giọng nói"]
-    RULE["Bộ điều phối + lớp an toàn"]
+  UI["Điện thoại / trình duyệt"] <--> CLOUD["Blynk Cloud"]
+  subgraph HUB["Laptop"]
+    APP["App desktop C# WPF"]
+    DB[("SQLite")]
+    FACE["Nhận diện khuôn mặt"]
+    VOICE["Zipformer và bộ hiểu lệnh"]
+    RULE["Bộ điều phối và kiểm tra an toàn"]
+    BRK["Mosquitto"]
   end
   subgraph DEV["Tầng thiết bị (ESP32)"]
-    SEN["Cảm biến: nhiệt độ, gas, khói, PIR, cửa"]
-    ACT["Relay: đèn, quạt, khóa cửa, còi"]
+    ESP["ESP32 V3.0-S6c"]
+    SEN["Cảm biến, keypad và vân tay"]
+    ACT["Relay đèn/quạt, servo cửa và còi"]
+    SEN --> ESP --> ACT
   end
   CAM["Camera"] --> FACE
   MIC["Micro"] --> VOICE
   FACE --> RULE
   VOICE --> RULE
+  APP <--> DB
+  APP <--> RULE
+  CLOUD <-->|HTTPS| APP
   RULE <--> BRK
-  BRK <--> SEN
-  BRK <--> ACT
-  WEB <--> API
-  APP <--> API
-  API <--> BRK
-  API <--> DB
+  BRK <-->|MQTT| ESP
 ```
 
-| Tầng | Vai trò | Công nghệ gợi ý |
+| Khối | Vai trò | Công nghệ triển khai |
 | --- | --- | --- |
-| Thiết bị | Đọc cảm biến, đóng/cắt relay, báo trạng thái thật | ESP32, relay, DHT22, MQ-2, PIR, khóa điện từ |
-| Xử lý trung tâm | Chạy AI khuôn mặt, giọng nói; ra quyết định; chạy được khi mất Internet | Raspberry Pi 4/5 hoặc mini PC; Python, OpenCV, face\_recognition/InsightFace; Vosk/Whisper cho STT |
-| Server/cloud | Xác thực, phân quyền, lưu dữ liệu, chuyển lệnh từ xa | Node.js/ASP.NET/FastAPI; MySQL/PostgreSQL/Firebase; Mosquitto/HiveMQ |
-| Giao diện | Xem trạng thái, điều khiển, xem lịch sử, nhận cảnh báo | Web: React/Vue; Desktop: C# WinForms/WPF hoặc Electron |
+| Thiết bị | Đọc cảm biến, điều khiển relay và servo, báo trạng thái | ESP32, DHT11, MQ-2, PIR, keypad, AS608 |
+| Xử lý trung tâm | Nhận diện khuôn mặt và giọng nói, phân quyền, điều phối lệnh, lưu lịch sử | Laptop Windows, C# WPF, InsightFace, Zipformer qua Sherpa-ONNX, SQLite |
+| Giao tiếp nội bộ | Chuyển lệnh và trạng thái giữa app và ESP32 | MQTT qua Mosquitto trên laptop |
+| Giao diện từ xa | Điều khiển và xem trạng thái đã được app đồng bộ | Blynk Cloud qua HTTPS |
 
 ## 5. Các luồng xử lý chính
 
@@ -130,39 +125,41 @@ sequenceDiagram
   participant R as Bộ điều phối + lớp an toàn
   participant B as MQTT Broker
   participant E as ESP32 + relay
-  U->>M: "Trợ lý ơi, bật đèn phòng khách"
-  M->>M: Phát hiện từ đánh thức, chuyển giọng nói thành chữ
+  U->>M: Bấm mic và nói "bật đèn phòng khách"
+  M->>M: Zipformer chuyển giọng nói thành chữ
   M->>M: Phân tích ý định: hành động=bật, thiết bị=đèn, phòng=khách
   M->>R: Lệnh có cấu trúc
   R->>R: Kiểm tra quyền + quy tắc an toàn
-  R->>B: publish home/livingroom/light/set = ON
+  R->>B: publish home/den/phongkhach/set = ON
   B->>E: Chuyển lệnh
   E->>E: Đóng relay
-  E->>B: publish .../state = ON (trạng thái thật)
+  E->>B: publish home/den/phongkhach/state = ON
   B->>R: Xác nhận
-  R->>U: Phản hồi bằng loa: "Đã bật đèn phòng khách"
+  R->>U: Hiển thị ESP32 đã xác nhận, loa đọc "Đã gửi lệnh"
 ```
 
-**Giải thích**: phần "tích hợp AI" nằm ở bước hiểu ý định — có thể làm đơn giản bằng từ khóa, hoặc nâng cao bằng mô hình ngôn ngữ để hiểu câu tự nhiên ("tôi thấy nóng quá" → bật quạt). Quan trọng: chỉ báo "đã bật" khi ESP32 gửi lại trạng thái thật, không phải ngay khi gửi lệnh.
+Zipformer nhận dạng tiếng nói, còn bộ hiểu lệnh phân tích câu và hỏi lại khi thiếu thông tin. App hiển thị thiết bị đã bật khi ESP32 xác nhận. [Hướng dẫn giọng nói](docs/huong-dan-giong-noi.md)
 
-### 5.3. Luồng điều khiển từ xa qua website/app
+### 5.3. Luồng điều khiển trên app C# và qua Blynk
 
 ```mermaid
 flowchart TD
-  A["Người dùng đăng nhập web/app"] --> B{"Xác thực OK?"}
+  A["Người dùng đăng nhập app C#"] --> B{"Xác thực OK?"}
   B -->|Không| X["Từ chối"]
   B -->|Có| C["Bấm điều khiển thiết bị"]
-  C --> D["Backend kiểm tra phân quyền"]
+  C --> D["App kiểm tra phân quyền"]
   D -->|Không đủ quyền| X
-  D --> E{"Thiết bị nguy hiểm? (khóa cửa, bếp, ổ cắm công suất lớn)"}
-  E -->|Có| F["Yêu cầu xác nhận lần 2 / mã PIN"]
+  D --> E{"Bấm nút Mở cửa trên app?"}
+  E -->|Có| F["Xác thực lại bằng mật khẩu tài khoản"]
   E -->|Không| G["Kiểm tra quy tắc an toàn"]
-  F --> G
+  F -->|Đúng mật khẩu| G
+  F -->|Sai mật khẩu| X
+  L["Lệnh Blynk qua HTTPS"] --> G
   G -->|Vi phạm| Y["Chặn lệnh + báo lý do"]
   G -->|Hợp lệ| H["Gửi lệnh qua MQTT"]
   H --> I{"ESP32 phản hồi trong thời gian chờ?"}
   I -->|Có| J["Cập nhật trạng thái lên giao diện + ghi log"]
-  I -->|Không| K["Báo lỗi: thiết bị mất kết nối, không giả định đã chạy"]
+  I -->|Không| K["Báo chưa có xác nhận từ ESP32"]
 ```
 
 ### 5.4. Luồng cảm biến và cảnh báo
@@ -197,10 +194,10 @@ flowchart TD
 
 Đây là yêu cầu riêng của nhiệm vụ 4, nên trình bày thành một mục rõ trong báo cáo:
 
-- **Xác thực + mã hóa**: đăng nhập bằng token (JWT), kết nối HTTPS/MQTT qua TLS, MQTT có username/password.
+- **Đường kết nối**. App xác thực tài khoản tại chỗ, dùng HTTPS để kết nối Blynk và MQTT qua Mosquitto trên mạng nội bộ để giao tiếp với ESP32.
 - **Phân quyền theo thiết bị**: không phải ai cũng được điều khiển khóa cửa hay thiết bị công suất lớn.
-- **Xác nhận 2 bước cho thiết bị nguy hiểm**: mở khóa cửa từ xa, bật bếp/ổ cắm lớn cần xác nhận lại hoặc nhập PIN.
-- **Lệnh có hạn dùng (timeout)**: lệnh đến trễ quá thời gian cho phép thì bỏ, tránh thiết bị chạy bất ngờ.
+- **Xác nhận mở cửa**. Nút Mở cửa trên app yêu cầu mật khẩu tài khoản. PIN cửa dùng ở keypad và quy trình đổi PIN. Lệnh V0 trên Blynk đi qua bộ điều phối rồi chịu kiểm tra hạn lệnh và khóa tạm trên ESP32.
+- **Hạn lệnh mở cửa**. App gửi `cmd`, `by` và `ts` qua `home/cua/set`. Khi `ts` lệch quá 10 giây so với giờ NTP trên mạch, ESP32 trả `TRE` qua `home/cua/ketqua`. Trạng thái cửa được phát ở `home/cua/state`. [Bảng topic MQTT](README.md#topic-mqtt-s6bs6c)
 - **Khóa liên động (interlock)**: ví dụ có cảnh báo gas thì cấm bật thiết bị sinh nhiệt; không bật một tải quá thời gian tối đa.
 - **Trạng thái an toàn mặc định (fail-safe)**: mất kết nối hoặc khởi động lại → thiết bị về trạng thái an toàn, không tự khôi phục trạng thái "đang bật" của tải nguy hiểm.
 - **Giới hạn tần suất**: chống bấm liên tục làm relay đóng/cắt dồn dập.

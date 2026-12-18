@@ -13,15 +13,17 @@ namespace SmartHome.ViewModels;
 public sealed partial class CaiDatViewModel : ViewModelBase
 {
     private readonly ICaiDatService _caiDat;
+    private readonly IKhuonMatService _khuonMat;
     private readonly CauHinhNhanDien _nhanDien;
     private readonly CauHinhCamera _camera;
     private readonly Func<DoiPinViewModel> _taoDoiPin;
     private readonly DongSoCaiDat[] _tatCa;
 
-    public CaiDatViewModel(ICaiDatService caiDat, IOptions<CauHinhNhanDien> nhanDien, IOptions<CauHinhCamera> camera,
+    public CaiDatViewModel(ICaiDatService caiDat, IKhuonMatService khuonMat, IOptions<CauHinhNhanDien> nhanDien, IOptions<CauHinhCamera> camera,
         ThongTinDuLieu duLieu, Func<DoiPinViewModel> taoDoiPin, ILogger<CaiDatViewModel> logger) : base(logger)
     {
         _caiDat = caiDat;
+        _khuonMat = khuonMat;
         _nhanDien = nhanDien.Value;
         _camera = camera.Value;
         _taoDoiPin = taoDoiPin;
@@ -38,7 +40,7 @@ public sealed partial class CaiDatViewModel : ViewModelBase
         Fps = new("Tốc độ nhận diện", "Số khung hình mỗi giây đưa vào tìm mặt và nhận diện, từ 5 đến 20. Mặc định 10. Thấp hơn: nhẹ máy nhưng mở cửa chậm hơn.",
             "khung/giây", 5, 20, 1, g.FpsNhanDien);
         Nghi = new("Nghỉ sau khi mở cửa", "Sau mỗi lần mở cửa, tạm dừng nhận diện để không mở lại liên tục.", "giây", 0, 60, 1, g.NghiGiay);
-        ChanTrung = new("Chặn ảnh đăng ký trùng", "Ảnh mới giống ảnh của người khác từ mức này trở lên thì bị từ chối.", "", 0.50, 0.95, 0.01, g.ChanTrung);
+        ChanTrung = new("Chặn ảnh đăng ký trùng", "Ảnh mới giống ảnh của người khác từ mức này trở lên thì bị từ chối. Nếu cao hơn Ngưỡng giống nhau thì app dùng Ngưỡng giống nhau.", "", 0.50, 0.95, 0.01, g.ChanTrung);
         HanLenh = new("Hạn lệnh mở cửa", "Lệnh đến ESP32 sau thời gian này thì bị bỏ, để lệnh trễ không mở cửa bất ngờ.", "giây", 2, 60, 1, g.HanLenhGiay);
 
         CacDongNhanDien = [Nguong, SoKhung, MatNho, SoLuong, Fps, Nghi, ChanTrung];
@@ -84,7 +86,7 @@ public sealed partial class CaiDatViewModel : ViewModelBase
     }
 
     [RelayCommand(CanExecute = nameof(CoThayDoi))]
-    private void Luu()
+    private async Task Luu()
     {
         var ts = DocDaChinh();
         var caiDat = _caiDat.Doc();
@@ -93,6 +95,8 @@ public sealed partial class CaiDatViewModel : ViewModelBase
         ts.ApDung(_nhanDien, _camera);
         foreach (var d in _tatCa) d.ChotGoc();
         Logger.LogInformation("Đã lưu cài đặt hệ thống ({SoThayDoi} giá trị đổi)", _tatCa.Length);
+        // Nguong doi thi cap trung mat cung doi
+        await _khuonMat.NapMauAsync();
     }
 
     private ThamSoHeThong DocDaChinh() => new()

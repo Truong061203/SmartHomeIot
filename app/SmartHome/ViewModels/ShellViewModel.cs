@@ -17,7 +17,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 {
     private readonly IPhienDangNhap _phien;
 
-    public ShellViewModel(CacTrangShell trang, IPhienDangNhap phien)
+    public ShellViewModel(CacTrangShell trang, IPhienDangNhap phien, Func<CanhBaoNoiViewModel> taoCanhBao)
     {
         _phien = phien;
         var nguoi = phien.HienTai ?? throw new InvalidOperationException("Mở Shell khi chưa đăng nhập");
@@ -27,7 +27,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
 
         CacNhom = DungMenu(nguoi.VaiTro, trang);
         Chon(CacNhom.SelectMany(n => n.Muc).First());
+        CanhBaoNoi = taoCanhBao();
+        CanhBaoNoi.XemLichSu = XemCanhBao;
     }
+
+    // Toast canh bao goc phai tren, hien tren moi trang
+    public CanhBaoNoiViewModel CanhBaoNoi { get; }
 
     public IReadOnlyList<NhomMenu> CacNhom { get; }
 
@@ -63,6 +68,12 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
         if (CacNhom.SelectMany(n => n.Muc).FirstOrDefault(m => m.Ten == ten) is { } muc) Chon(muc);
     }
 
+    private void XemCanhBao()
+    {
+        DiDenMuc("Lịch sử");
+        if (TrangHienTai is LichSuViewModel lichSu) lichSu.Tab = 2;
+    }
+
     // App nghe IPhienDangNhap.ThayDoi de dong Shell, mo lai cua so dang nhap
     [RelayCommand]
     private void DangXuat()
@@ -74,6 +85,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IDisposable
     // Shell dong (dang xuat hoac tat app): tat trang dang mo, vi du camera
     public void Dispose()
     {
+        CanhBaoNoi.Dispose();
         (TrangHienTai as IDisposable)?.Dispose();
         TrangHienTai = null;
     }

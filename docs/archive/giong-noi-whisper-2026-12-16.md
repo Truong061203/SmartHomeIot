@@ -1,6 +1,8 @@
 # Giọng nói: vấn đề hiện tại và phương án (16/12/2026)
 
-Ghi chú bàn giao cho người/AI làm tiếp phần giọng nói của app C#. Đọc cùng [CLAUDE.md gốc](../CLAUDE.md) và [app/CLAUDE.md](../app/CLAUDE.md). Chưa có gì trong file này được commit.
+> Ghi chú lịch sử ngày 16/12/2026. Xem [hướng dẫn Zipformer hiện tại](../huong-dan-giong-noi.md).
+
+Ghi chú bàn giao cho người/AI làm tiếp phần giọng nói của app C#. Đọc cùng [CLAUDE.md gốc](../../CLAUDE.md) và [app/CLAUDE.md](../../app/CLAUDE.md). Chưa có gì trong file này được commit.
 
 ## 1. Trạng thái hiện tại
 

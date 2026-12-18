@@ -31,6 +31,9 @@ public class QuyTacDieuKhienTests
     public void VaoNhatKy_DungMa()
     {
         Assert.Equal((KetQuaLenh.Ok, null), QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.DaGui));
+        Assert.Equal((KetQuaLenh.Ok, null), QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.DaXacNhan));
+        Assert.Equal(KetQuaLenh.Ok, QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.DaSan).Item1);
+        Assert.Equal(KetQuaLenh.KhongPhanHoi, QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.KhongPhanHoi).Item1);
         Assert.Equal(KetQuaLenh.Chan, QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.KhongCoQuyen).Item1);
         Assert.Equal(KetQuaLenh.Loi, QuyTacDieuKhien.VaoNhatKy(KetQuaDieuKhien.MatKetNoi).Item1);
         Assert.Equal("ON", QuyTacDieuKhien.Lenh(true));

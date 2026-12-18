@@ -81,6 +81,15 @@ public sealed partial class DaiNoiEsp32 : ObservableObject, IDisposable
 
     private string _chuMat = "";
 
+    // Dong phu khi mat han: gio that nhan so lieu cuoi tu ESP32 (null = chua nhan lan nao) + phan huong dan
+    public static string ChuMat(DateTime? lucCuoi, string phu)
+    {
+        string dau = lucCuoi is { } luc
+            ? string.Create(CultureInfo.InvariantCulture, $"Lần cuối nhận số liệu từ ESP32 lúc {luc:HH:mm}")
+            : "Chưa nhận được số liệu nào từ ESP32";
+        return $" · {dau}. {phu}";
+    }
+
     private static string ChuDem(int giay) =>
         string.Create(CultureInfo.InvariantCulture, $" · đã {giay} giây, đang thử lại. Lệnh từ app tạm khóa.");
 
