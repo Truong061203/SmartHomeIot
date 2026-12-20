@@ -27,7 +27,7 @@
 - App C# nhận lệnh từ khuôn mặt, giọng nói, nút trên app và Blynk. Bộ điều phối áp dụng quyền và quy tắc an toàn theo nguồn lệnh trước khi gửi xuống ESP32.
 - Dashboard Blynk gửi yêu cầu điều khiển qua app C# và hiển thị trạng thái ESP32 do app phản chiếu từ Mosquitto.
 - Nút mở cửa trên app C# hỏi lại mật khẩu tài khoản của người bấm; PIN chung chỉ dùng ở keypad. Nút V0 trên Blynk được miễn PIN và vẫn chịu kiểm tra hạn lệnh, khóa tạm.
-- [Kế hoạch firmware V3.0](docs/firmware-v3-plan.md) mô tả các mốc triển khai. [Mục cấu hình mạng V3.0](docs/firmware-v3-plan.md#9-cấu-hình-mạng-v30-và-demo) mô tả màn hình bật/tắt, quét và đổi Wi-Fi qua USB dự kiến cho app C#.
+- [Kế hoạch firmware V3.0](docs/firmware-v3-plan.md) mô tả các mốc triển khai. [Mục cấu hình mạng V3.0](docs/firmware-v3-plan.md#9-cấu-hình-mạng-v30-và-demo) mô tả cách quét và đổi Wi-Fi, IP broker qua USB trong màn Kết nối của app C#.
 
 ## Chức năng chính (V3.0-S6c)
 
@@ -89,7 +89,7 @@ char ssid[] = "TEN_WIFI_2_4GHZ";
 char pass[] = "MAT_KHAU_WIFI";
 ```
 
-Git bỏ qua `secrets.h`. Để trống `ssid` hoặc `MQTT_BROKER_IP` thì sketch chạy ngoại tuyến. Đổi mạng cần cập nhật `secrets.h` rồi nạp lại sketch. Dòng `BLYNK_AUTH_TOKEN` cũ (nếu còn) không được dùng nữa.
+Git bỏ qua `secrets.h`. Để trống `ssid` hoặc `MQTT_BROKER_IP` thì sketch chạy ngoại tuyến. Giá trị này chỉ là mặc định: sau khi nạp bản có `UsbCauHinh.ino`, đổi Wi-Fi và IP broker bằng cáp USB trong màn Kết nối của app (ESP32 lưu vào `Preferences` và ưu tiên giá trị đã lưu). Cấu hình qua USB chưa thử trên mạch. Dòng `BLYNK_AUTH_TOKEN` cũ (nếu còn) không được dùng nữa.
 
 ## Chân kết nối phần cứng
 

@@ -63,7 +63,7 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
 
     // Dai chip tren cung va banner vang khi mat ESP32 (TB32)
     public DaiNoiEsp32 Dai { get; } = new();
-    public string Esp32Chu => Dai.ChuChip;
+    public string Esp32Chu => _dv.Mqtt.QuaUsb ? "USB" : Dai.ChuChip;
     public string MqttChu => MqttKetNoi ? "Đang chạy" : "Mất kết nối";
     public bool MatEsp32 => !Esp32Online;
     public string ChuMatEsp32 => DaiNoiEsp32.ChuMat(_lucThay, _dv.DieuPhoi.CheDoMock
@@ -230,7 +230,7 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     private void CapNhatTrangThai()
     {
         CapNhatKetNoi();
-        ChuTrangThaiCua = !Esp32Online ? "Chưa rõ" : _dv.Mqtt.Cua switch
+        ChuTrangThaiCua = !_dv.Mqtt.Esp32Online ? "Chưa rõ" : _dv.Mqtt.Cua switch
         {
             TrangThaiCua.Dong => "Đang đóng",
             TrangThaiCua.Mo => "Đang mở",
@@ -241,13 +241,13 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
 
     private void CapNhatChuCua()
     {
-        bool mo = Esp32Online && _dv.Mqtt.Cua == TrangThaiCua.Mo;
+        bool mo = _dv.Mqtt.Esp32Online && _dv.Mqtt.Cua == TrangThaiCua.Mo;
         // Che do mock khong ap dung cho cua: can ESP32 online that
-        NutCuaBam = DuocMoCua && MqttKetNoi && Esp32Online && !mo;
+        NutCuaBam = !_dv.Mqtt.QuaUsb && DuocMoCua && MqttKetNoi && Esp32Online && !mo;
         ChuNutCua = mo ? "Đang mở…" : "Mở cửa";
-        if (!Esp32Online)
+        if (!_dv.Mqtt.Esp32Online)
         {
-            DongCua1 = "Cần ESP32 đang kết nối để mở từ app";
+            DongCua1 = "Cần kết nối MQTT với ESP32 để mở từ app";
             DongCua2 = "Vân tay và keypad vẫn mở được tại cửa";
         }
         else if (mo)
@@ -265,8 +265,8 @@ public sealed partial class ThietBiCuaViewModel : ViewModelBase, IDisposable
     private void CapNhatKetNoi()
     {
         MqttKetNoi = _dv.Mqtt.DaKetNoi;
-        Esp32Online = _dv.Mqtt.Esp32Online;
-        DieuKhienDuoc = MqttKetNoi && (Esp32Online || _dv.DieuPhoi.CheDoMock);
+        Esp32Online = _dv.Mqtt.CoThietBi;
+        DieuKhienDuoc = _dv.Mqtt.QuaUsb || MqttKetNoi && (Esp32Online || _dv.DieuPhoi.CheDoMock);
         _lucThay = Esp32Online ? DateTime.Now : _lucThay ?? _dv.Mqtt.MoiTruongCuoi?.Luc;
         Dai.Cap(Esp32Online, ChuMatEsp32, _lanDauCapNhat);
         _lanDauCapNhat = false;

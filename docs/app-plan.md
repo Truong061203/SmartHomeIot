@@ -294,7 +294,7 @@ TC-01, TC-02, TC-06, lệnh trễ, khóa tạm. Ghi kết quả vào Sheet tab T
 
 #### B23. Cài đặt và Kết nối (A4-05)
 - **Vào:** cấu hình ở mục 1.4 và các topic `home/cua/pin/set`, `home/cua/pin/ketqua`.
-- **Ra:** trang Cài đặt cho phép đổi PIN cửa. App gửi PIN hiện tại và PIN mới qua MQTT, rồi hiện kết quả từ ESP32. Màn Kết nối hiển thị broker và trạng thái MQTT, Blynk, ESP32, đồng thời cho phép kiểm tra và lưu token Blynk. Cấu hình Wi-Fi ESP32 qua USB thuộc kế hoạch.
+- **Ra:** trang Cài đặt cho phép đổi PIN cửa. App gửi PIN hiện tại và PIN mới qua MQTT, rồi hiện kết quả từ ESP32. Màn Kết nối hiển thị broker và trạng thái MQTT, Blynk, ESP32, đồng thời cho phép kiểm tra và lưu token Blynk. Thẻ "Wi-Fi ESP32 qua USB" cho chọn cổng COM, quét Wi-Fi, gửi Wi-Fi và IP broker cho ESP32 (A4-05, đã build và test, chưa thử trên mạch).
 - **Đạt khi:** đổi ngưỡng có hiệu lực ngay không cần khởi động lại; đổi PIN chung → keypad dùng PIN mới.
 
 #### B24–B26. Chỉ làm nếu kịp

@@ -20,9 +20,21 @@ public sealed partial class DieuPhoiService
             Nguon = yeuCau.Nguon, ThietBi = yeuCau.ThietBi, Lenh = QuyTacDieuKhien.Lenh(yeuCau.Bat),
         };
         bool cheDoMock = _cheDoMock();
-        bool coTheGui = cheDoMock ? _mqtt.DaKetNoi : _mqtt.DaKetNoi && _mqtt.Esp32Online;
+        bool usb = _mqtt.QuaUsb;
+        bool coTheGui = usb || (_mqtt.DaKetNoi && (cheDoMock || _mqtt.Esp32Online));
         var kq = QuyTacDieuKhien.KiemTra(yeuCau, coTheGui, _mqtt.QuatBiKhoaGas);
-        bool giaLap = cheDoMock && !_mqtt.Esp32Online;
+        bool giaLap = !usb && cheDoMock && !_mqtt.Esp32Online;
+        if (usb && kq == null)
+        {
+            if (await _mqtt.GuiUsbAsync(yeuCau.ThietBi, yeuCau.Bat, ct))
+            {
+                dong.ThoiGianPhanHoi = DateTime.Now;
+                dong.ThoiGianMs = (int)(dong.ThoiGianPhanHoi.Value - dong.ThoiGianGui).TotalMilliseconds;
+                kq = KetQuaDieuKhien.DaXacNhan;
+            }
+            else kq = yeuCau.ThietBi == ThietBi.Quat && !yeuCau.Bat && _mqtt.QuatBiKhoaGas
+                ? KetQuaDieuKhien.QuatBiKhoa : KetQuaDieuKhien.KhongPhanHoi;
+        }
         kq ??= giaLap ? await GuiKhongChoAsync(dong, ct) : await GuiVaChoStateAsync(yeuCau, dong, ct);
         if (giaLap)
         {

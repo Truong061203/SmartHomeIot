@@ -10,6 +10,42 @@ namespace SmartHome.Tests.Voice;
 // Chạy cả hội thoại qua GiongNoiViewModel: mỗi câu là một lần bấm mic, "" là không nghe rõ
 public class HoiThoaiTests
 {
+    [Theory]
+    [InlineData("tắt đèn", false)]
+    [InlineData("bật đèn", true)]
+    public async Task CaHaiPhongChiApDungChoKhachVaNgu(string cau, bool bat)
+    {
+        var gia = new GiaLap(["cả hai phòng", cau, "cả hai phòng"]);
+        using var vm = new GiongNoiViewModel(new(gia, gia, gia, gia, gia), gia, gia, NullLogger<GiongNoiViewModel>.Instance);
+        await vm.BamMicCommand.ExecuteAsync(null);
+        await vm.BamMicCommand.ExecuteAsync(null);
+        Assert.Empty(gia.DaGui);
+        await vm.BamMicCommand.ExecuteAsync(null);
+        Assert.Equal([ThietBi.DenPhongKhach, ThietBi.DenPhongNgu], gia.DaGui.Select(yc => yc.ThietBi));
+        Assert.All(gia.DaGui, yc => Assert.Equal(bat, yc.Bat));
+    }
+
+    [Theory]
+    [InlineData("tắt hết thiết bị", false)]
+    [InlineData("tắt tất cả các cái thiết bị", false)]
+    [InlineData("tắt tất cả thiết bị", true)]
+    public async Task TatHetThietBiGiuQuatKhiKhoaGas(string cau, bool khoaGas)
+    {
+        var gia = new GiaLap([cau]) { QuatBiKhoaGas = khoaGas, KetQua = _ => KetQuaDieuKhien.DaXacNhan };
+        using var vm = new GiongNoiViewModel(new(gia, gia, gia, gia, gia), gia, gia, NullLogger<GiongNoiViewModel>.Instance);
+        await vm.BamMicCommand.ExecuteAsync(null);
+        ThietBi[] mongDoi = khoaGas
+            ? [ThietBi.DenPhongKhach, ThietBi.DenPhongNgu, ThietBi.DenHanhLang]
+            : [ThietBi.DenPhongKhach, ThietBi.DenPhongNgu, ThietBi.DenHanhLang, ThietBi.Quat];
+        Assert.Equal(mongDoi, gia.DaGui.Select(yc => yc.ThietBi));
+        Assert.All(gia.DaGui, yc => Assert.False(yc.Bat));
+        if (khoaGas)
+        {
+            Assert.Equal("Đã tắt 3 đèn. Quạt vẫn chạy để thông gió", vm.TinNhan.Last().NoiDung);
+            Assert.Equal(["tat_den", "khoa_quat"], gia.DaDoc);
+        }
+    }
+
     [Fact]
     public async Task KhongDocTrangThaiGiaLapNhuThongTinTuMach()
     {
@@ -257,7 +293,7 @@ public class HoiThoaiTests
         public bool DaKetNoi => true;
         public bool Esp32Online { get; init; } = true;
         public TrangThaiCua Cua => TrangThaiCua.Dong;
-        public bool QuatBiKhoaGas => false;
+        public bool QuatBiKhoaGas { get; init; }
         public MoiTruong? MoiTruongCuoi { get; init; }
         public bool? Bat { get; init; }
         public bool? TrangThaiThietBi(ThietBi thietBi) => true;

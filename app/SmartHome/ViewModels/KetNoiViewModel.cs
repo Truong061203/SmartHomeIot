@@ -17,11 +17,14 @@ public sealed partial class KetNoiViewModel : ViewModelBase, IDisposable
     private readonly CauHinhMqtt _cauHinh;
 
     public KetNoiViewModel(IMqttService mqtt, IBlynkService blynk, IOptions<CauHinhMqtt> cauHinh,
-        ILogger<KetNoiViewModel> logger) : base(logger)
+        IUsbEspService usb, ILogger<KetNoiViewModel> logger) : base(logger)
     {
         _mqtt = mqtt;
         _blynk = blynk;
         _cauHinh = cauHinh.Value;
+        _usb = usb;
+        BrokerMoi = DiaChiBrokerGoiY(_cauHinh.BrokerIp);
+        _ = LamMoiCongAsync();
         _mqtt.TrangThaiDoi += KhiDoi;
         _blynk.TrangThaiDoi += KhiDoi;
     }
@@ -35,8 +38,8 @@ public sealed partial class KetNoiViewModel : ViewModelBase, IDisposable
     public string Broker => $"{_cauHinh.BrokerIp}:{_cauHinh.Port}";
     public bool MqttOk => _mqtt.DaKetNoi;
     public string MqttChu => MqttOk ? "Đang chạy" : "Mất kết nối";
-    public bool EspOk => _mqtt.Esp32Online;
-    public string EspChu => EspOk ? "Đã kết nối" : "Mất kết nối";
+    public bool EspOk => _mqtt.CoThietBi;
+    public string EspChu => _mqtt.QuaUsb ? "Đã kết nối qua USB" : EspOk ? "Đã kết nối" : "Mất kết nối";
     public bool BlynkOk => _blynk.DaKetNoi;
     public string BlynkChu => !_blynk.CoToken ? "Chưa có token" : BlynkOk ? "Đã kết nối" : "Mất kết nối";
     public string BlynkMoTa => _blynk.Loi ?? (_blynk.CoToken
@@ -95,5 +98,8 @@ public sealed partial class KetNoiViewModel : ViewModelBase, IDisposable
     {
         _mqtt.TrangThaiDoi -= KhiDoi;
         _blynk.TrangThaiDoi -= KhiDoi;
+        _huyUsb?.Cancel();
+        _huyUsb?.Dispose();
+        _huyUsb = null;
     }
 }

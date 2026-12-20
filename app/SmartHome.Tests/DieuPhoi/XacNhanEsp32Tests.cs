@@ -137,6 +137,39 @@ public class XacNhanEsp32Tests
         Assert.Equal(new TrangThaiMoi(ThietBi.Quat, false), Assert.Single(nhan));
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task UsbKhongGuiTrungQuaBroker(bool broker, bool phanHoi)
+    {
+        var m = new MachGia { DaKetNoi = broker, Esp32Online = false, QuaUsb = true, GuiDuoc = phanHoi };
+        var (kq, _) = await GuiAsync(m, Ngan, ThietBi.DenPhongNgu, false, mock: broker);
+        Assert.Equal(phanHoi ? KetQuaDieuKhien.DaXacNhan : KetQuaDieuKhien.KhongPhanHoi, kq);
+        Assert.Equal((ThietBi.DenPhongNgu, false), Assert.Single(m.Usb));
+        Assert.Equal(0, m.SoLanGui + m.SoLanGiaLap);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UsbKhoaQuatCaKhiGasMoiXuatHien(bool daKhoa)
+    {
+        var m = new MachGia { DaKetNoi = false, Esp32Online = false, QuaUsb = true, GuiDuoc = false, QuatBiKhoaGas = daKhoa };
+        m.KhiGui = () => m.QuatBiKhoaGas = true;
+        Assert.Equal(KetQuaDieuKhien.QuatBiKhoa, (await GuiAsync(m, Ngan, ThietBi.Quat, false)).Item1);
+        Assert.Equal(daKhoa ? 0 : 1, m.Usb.Count);
+        Assert.Equal(0, m.SoLanGui);
+    }
+
+    [Fact]
+    public async Task MatCaHaiKhongGui()
+    {
+        var m = new MachGia { DaKetNoi = false, Esp32Online = false };
+        Assert.Equal(KetQuaDieuKhien.MatKetNoi, (await GuiAsync(m, Ngan)).Item1);
+        Assert.Empty(m.Usb);
+        Assert.Equal(0, m.SoLanGui);
+    }
     private sealed class MachGia : IMqttService, INhatKyLenhService, IRaVaoService
     {
         private EventHandler<TrangThaiMoi>? _coTrangThai;
@@ -150,7 +183,15 @@ public class XacNhanEsp32Tests
         public int SoNguoiNghe => _coTrangThai?.GetInvocationList().Length ?? 0;
         public void Bao(ThietBi tb, bool bat) => _coTrangThai?.Invoke(this, new(tb, bat));
 
-        public bool DaKetNoi => true;
+        public bool DaKetNoi { get; init; } = true;
+        public bool QuaUsb { get; init; }
+        public List<(ThietBi, bool)> Usb { get; } = [];
+        public Task<bool> GuiUsbAsync(ThietBi tb, bool bat, CancellationToken ct)
+        {
+            Usb.Add((tb, bat));
+            KhiGui?.Invoke();
+            return Task.FromResult(GuiDuoc);
+        }
         public bool Esp32Online { get; init; } = true;
         public TrangThaiCua Cua => TrangThaiCua.Dong;
         public bool QuatBiKhoaGas { get; set; }

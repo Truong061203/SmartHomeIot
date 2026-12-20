@@ -290,6 +290,12 @@
                     </StackPanel>
 
                     <StackPanel Margin="0,0,0,16">
+                        <TextBlock Text="Điều khiển theo nhóm" Style="{StaticResource TextH3}"/>
+                        <TextBlock Text="&quot;Cả hai phòng&quot; khi được hỏi tên phòng (phòng khách và phòng ngủ). &quot;Tắt hết thiết bị&quot; để tắt 3 đèn và quạt. Quạt vẫn chạy khi bị khóa vì gas."
+                                   Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Margin="0,0,0,16">
                         <TextBlock Text="Hỏi môi trường" Style="{StaticResource TextH3}"/>
                         <TextBlock Text="&quot;Nhiệt độ bao nhiêu&quot;, &quot;Độ ẩm bao nhiêu&quot;, &quot;Có gas không&quot;"
                                    Style="{StaticResource TextMuted}" Margin="0,4,0,0"/>

@@ -6,6 +6,9 @@ namespace SmartHome.Services.Interfaces;
 public interface IMqttService
 {
     bool DaKetNoi { get; }
+    bool QuaUsb => false;
+    bool CoThietBi => Esp32Online || QuaUsb;
+    Task<bool> GuiUsbAsync(ThietBi tb, bool bat, CancellationToken ct) => Task.FromResult(false);
 
     // home/esp32/status = online (Last Will doi thanh offline khi ESP32 rot)
     bool Esp32Online { get; }

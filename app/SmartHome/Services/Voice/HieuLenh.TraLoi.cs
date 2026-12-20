@@ -40,6 +40,8 @@ public static partial class HieuLenh
         var ten = BoCumThua(SuaHanhDong(cau));
         var dongTu = hd == HanhDongGiongNoi.Bat ? "bật " : "tắt ";
         if (hd != HanhDongGiongNoi.HoiTrangThai && ten.StartsWith(dongTu, StringComparison.Ordinal)) ten = ten[dongTu.Length..];
+        if (hd is HanhDongGiongNoi.Bat or HanhDongGiongNoi.Tat && ten is "cả hai phòng" or "cả 2 phòng")
+            return new(hd, DanhSach: [ThietBi.DenPhongKhach, ThietBi.DenPhongNgu]);
         if (ViTriChuaHoTro(ten)) return new(HanhDongGiongNoi.ChuaHoTro);
         ten = SuaTenDen(ten);
         if (!ten.StartsWith("đèn ", StringComparison.Ordinal) && !ten.StartsWith("điện ", StringComparison.Ordinal))

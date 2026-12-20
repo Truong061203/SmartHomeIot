@@ -77,7 +77,7 @@ public sealed class CanhBaoService(IMqttService mqtt, IRaVaoService raVao, ILogg
 
     private async Task XetOfflineAsync(TimeSpan bayGio)
     {
-        switch (_xet.XetOffline(mqtt.Esp32Online, bayGio))
+        switch (_xet.XetOffline(mqtt.CoThietBi, bayGio))
         {
             case KetQuaXet.BatDau:
                 // MqttService da ghi log luc rot nen khong ghi lai

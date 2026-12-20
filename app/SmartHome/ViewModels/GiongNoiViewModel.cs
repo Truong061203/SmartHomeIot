@@ -52,7 +52,7 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
 
     // Banner vang khi mat ESP32 (GN33): lenh bat/tat giong nói tam khoa, cau hoi cam bien van tra loi
     public DaiNoiEsp32 Dai { get; } = new();
-    public bool MatEsp32 => !_dv.Mqtt.Esp32Online;
+    public bool MatEsp32 => !_dv.Mqtt.CoThietBi;
     private bool _lanDauCapNhat = true;
 
     public GiongNoiViewModel(
@@ -79,7 +79,7 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
 
     private void CapNhatKetNoi()
     {
-        bool online = _dv.Mqtt.Esp32Online;
+        bool online = _dv.Mqtt.CoThietBi;
         _lucThay = online ? DateTime.Now : _lucThay ?? _dv.Mqtt.MoiTruongCuoi?.Luc;
         string khoa = _dv.DieuPhoi.CheDoMock
             ? "Chế độ mock: lệnh bật tắt bằng giọng nói vẫn gửi lên broker"
@@ -200,7 +200,7 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
                 await TraLoiTrangThaiAsync(lenh.ThietBi!.Value);
                 return;
             case HanhDongGiongNoi.HoiCamBien:
-                var mt = MatEsp32 || !_dv.Mqtt.DaKetNoi ? null : _dv.Mqtt.MoiTruongCuoi;
+                var mt = MatEsp32 || !(_dv.Mqtt.DaKetNoi || _dv.Mqtt.QuaUsb) ? null : _dv.Mqtt.MoiTruongCuoi;
                 if (mt != null && (DateTime.Now - mt.Luc).TotalSeconds is < 0 or > 12) mt = null;
                 var loai = lenh.CamBien!.Value;
                 await TraLoiAsync(TraLoiCamBien(loai, mt), CauDoc.CamBien(loai, mt, !MatEsp32));
@@ -214,7 +214,7 @@ public sealed partial class GiongNoiViewModel : ViewModelBase, IDisposable
 
     private Task TraLoiTrangThaiAsync(ThietBi tb)
     {
-        bool? bat = !MatEsp32 && _dv.Mqtt.DaKetNoi ? _dv.Mqtt.TrangThaiTuEsp32(tb) : null;
+        bool? bat = !MatEsp32 && (_dv.Mqtt.DaKetNoi || _dv.Mqtt.QuaUsb) ? _dv.Mqtt.TrangThaiTuEsp32(tb) : null;
         string ten = TenThietBi(tb);
         var (chu, am) = bat switch
         {

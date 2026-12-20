@@ -22,6 +22,7 @@ using SmartHome.Services.CauHinh;
 using SmartHome.Services.Mqtt;
 using SmartHome.Services.Interfaces;
 using SmartHome.Services.Security;
+using SmartHome.Services.Usb;
 using SmartHome.Services.Vision;
 using SmartHome.Services.Voice;
 using SmartHome.ViewModels;
@@ -212,6 +213,8 @@ public partial class App : Application
         services.AddHostedService(sp => sp.GetRequiredService<MqttService>());
         services.AddSingleton<BlynkService>();
         services.AddSingleton<IBlynkService>(sp => sp.GetRequiredService<BlynkService>());
+        services.AddSingleton<UsbEspService>();
+        services.AddSingleton<IUsbEspService>(sp => sp.GetRequiredService<UsbEspService>());
         services.AddHostedService(sp => sp.GetRequiredService<BlynkService>());
         services.AddSingleton<INhatKyLenhService, NhatKyLenhService>();
         services.AddSingleton<ILichSuService, LichSuService>();

@@ -71,7 +71,7 @@ public sealed partial class TongQuanViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string _phuDe = "";
     [ObservableProperty] private bool _esp32Online;
     [ObservableProperty] private bool _mqttKetNoi;
-    public string Esp32Chu => Esp32Online ? "Đã kết nối" : "Mất kết nối";
+    public string Esp32Chu => _mqtt.QuaUsb ? "Dự phòng USB" : Esp32Online ? "Đã kết nối" : "Mất kết nối";
     public string MqttChu => MqttKetNoi ? "Đang chạy" : "Mất kết nối";
     [ObservableProperty] private bool _blynkKetNoi;
     public string BlynkChu => !_blynk.CoToken ? "Chưa có token" : BlynkKetNoi ? "Đã kết nối" : "Mất kết nối";
@@ -179,7 +179,7 @@ public sealed partial class TongQuanViewModel : ViewModelBase, IDisposable
     private void CapNhatThietBi()
     {
         MqttKetNoi = _mqtt.DaKetNoi;
-        Esp32Online = _mqtt.Esp32Online;
+        Esp32Online = _mqtt.CoThietBi;
         BlynkKetNoi = _blynk.DaKetNoi;
         OnPropertyChanged(nameof(BlynkChu));
         OnPropertyChanged(nameof(Esp32Chu));

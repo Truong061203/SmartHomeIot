@@ -8,7 +8,7 @@ public sealed partial class GiongNoiViewModel
 {
     private async Task XuLyBatTatAsync(LenhGiongNoi lenh)
     {
-        if (!_dv.Mqtt.Esp32Online && !_dv.DieuPhoi.CheDoMock)
+        if (!_dv.Mqtt.CoThietBi && !_dv.DieuPhoi.CheDoMock)
         {
             await TraLoiAsync(new TinNhanGiongNoi(false, "Mất kết nối tới ESP32, chưa gửi được lệnh",
                 LoaiTinNhanGiongNoi.Esp32MatKetNoi), "mat_ket_noi");
@@ -70,19 +70,29 @@ public sealed partial class GiongNoiViewModel
 
     private async Task GuiNhomAsync(YeuCauDieuKhien[] yeuCau, bool bat, ThietBi[] thietBi)
     {
-        // Kiểm tra cả nhóm trước khi gửi. Bộ điều phối vẫn kiểm tra lại khi thực thi.
+        bool tatHetThietBi = !bat && thietBi.Length == 4 && thietBi.Contains(ThietBi.Quat);
+        bool giuQuat = false;
+        // Kiểm tra cả nhóm trước khi gửi. Với lệnh tắt hết, vẫn tắt đèn nếu gas đang khóa quạt.
         if (yeuCau.Length > 1)
         {
             foreach (var yc in yeuCau)
             {
-                if (QuyTacDieuKhien.KiemTra(yc, _dv.Mqtt.DaKetNoi, _dv.Mqtt.QuatBiKhoaGas) is not { } loi) continue;
+                if (QuyTacDieuKhien.KiemTra(yc, (_dv.Mqtt.DaKetNoi || _dv.Mqtt.QuaUsb), _dv.Mqtt.QuatBiKhoaGas) is not { } loi) continue;
+                if (tatHetThietBi && loi == KetQuaDieuKhien.QuatBiKhoa)
+                {
+                    giuQuat = true;
+                    continue;
+                }
                 await BaoKetQuaAsync([loi], bat, thietBi);
                 return;
             }
         }
         if (_daDong) return;
         // Gửi cùng lúc để cả nhóm chỉ chờ ESP32 xác nhận một lần
-        await BaoKetQuaAsync(await Task.WhenAll(yeuCau.Select(yc => _dv.DieuPhoi.DieuKhienAsync(yc, _dong.Token))), bat, thietBi);
+        var ketQua = await Task.WhenAll(yeuCau.Select(yc => giuQuat && yc.ThietBi == ThietBi.Quat
+            ? Task.FromResult(KetQuaDieuKhien.QuatBiKhoa)
+            : _dv.DieuPhoi.DieuKhienAsync(yc, _dong.Token)));
+        await BaoKetQuaAsync(ketQua, bat, thietBi);
     }
 
     private Task BaoKetQuaAsync(KetQuaDieuKhien[] ketQua, bool bat, ThietBi[] thietBi)
@@ -90,8 +100,13 @@ public sealed partial class GiongNoiViewModel
         static bool DaGuiDi(KetQuaDieuKhien kq) => QuyTacDieuKhien.ThanhCong(kq) || kq == KetQuaDieuKhien.KhongPhanHoi;
         var loi = ketQua.Where(kq => !DaGuiDi(kq)).ToList();
         if (loi.Count == ketQua.Length) return BaoKhongGuiAsync(loi[0]);
+        if (!bat && thietBi.Length == 4 && loi is [KetQuaDieuKhien.QuatBiKhoa] &&
+            ketQua.All(kq => kq is KetQuaDieuKhien.QuatBiKhoa or KetQuaDieuKhien.DaXacNhan or KetQuaDieuKhien.DaSan))
+            return TraLoiAsync(new(false, "Đã tắt 3 đèn. Quạt vẫn chạy để thông gió",
+                LoaiTinNhanGiongNoi.KhongHieu, TenCac(thietBi.Where(tb => tb != ThietBi.Quat))), "tat_den", "khoa_quat");
         if (loi.Count > 0)
-            return TraLoiAsync(new(false, "Chỉ gửi được một phần lệnh. Đã gửi tới", LoaiTinNhanGiongNoi.KhongHieu,
+            return TraLoiAsync(new(false, loi.Contains(KetQuaDieuKhien.QuatBiKhoa)
+                ? "Quạt vẫn chạy để thông gió. Đã gửi lệnh tới" : "Chỉ gửi được một phần lệnh. Đã gửi tới", LoaiTinNhanGiongNoi.KhongHieu,
                 TenCac(thietBi.Where((_, i) => DaGuiDi(ketQua[i])))), "mot_phan");
 
         // Loa luôn đọc "Đã gửi lệnh…"; đã xác nhận hay chưa chỉ báo bằng chữ

@@ -76,6 +76,8 @@ internal static partial class TrichXuatThucThe
                 hd == HanhDongGiongNoi.ThieuHanhDong ? null : hd);
         if (dich is "tất cả đèn" or "hết đèn" or "toàn bộ đèn" or "tất cả các đèn")
             return new(hd, TatCaDen: true);
+        if (hd == HanhDongGiongNoi.Tat && dich is "hết thiết bị" or "tất cả thiết bị" or "tất cả các thiết bị" or "tất cả các cái thiết bị")
+            return new(hd, DanhSach: [ThietBi.DenPhongKhach, ThietBi.DenPhongNgu, ThietBi.DenHanhLang, ThietBi.Quat]);
 
         // Chỉ chấp nhận khi hiểu trọn từng vế, tránh gửi một phần câu lệnh.
         var ds = new List<ThietBi>();

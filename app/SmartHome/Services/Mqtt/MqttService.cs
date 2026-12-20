@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MQTTnet;
+using SmartHome.Services.Usb;
 using MQTTnet.Protocol;
 using SmartHome.Helpers;
 using SmartHome.Models;
@@ -13,7 +14,7 @@ namespace SmartHome.Services.Mqtt;
 
 // Noi Mosquitto luc mo app, mat thi thu lai moi 5 s (vong lap nen). Nghe trang thai ESP32 va cua.
 // Log mat broker: lan dau Warning, cac lan sau Debug, noi lai Information kem thoi gian mat va so lan thu.
-public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
+public sealed partial class MqttService : IMqttService, IHostedService, IAsyncDisposable
 {
     private static readonly TimeSpan ThuLaiSau = TimeSpan.FromSeconds(5);
 
@@ -32,12 +33,13 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     private long _tinMoiTruongCuoi;
     private volatile MoiTruong? _moiTruong;
     private Timer? _canhGac;
-    private static readonly TimeSpan HanImLang = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan HanImLang = TimeSpan.FromMilliseconds(3200);
 
-    public MqttService(IOptions<CauHinhMqtt> cauHinh, ILogger<MqttService> logger)
+    public MqttService(IOptions<CauHinhMqtt> cauHinh, ILogger<MqttService> logger, UsbEspService? usb = null)
     {
         _cauHinh = cauHinh.Value;
         _logger = logger;
+        _usb = usb;
         _client = new MqttClientFactory().CreateMqttClient();
         _client.ApplicationMessageReceivedAsync += KhiCoTinAsync;
         _client.DisconnectedAsync += KhiMatKetNoiAsync;
@@ -46,13 +48,13 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
     public bool DaKetNoi => _client.IsConnected;
     public bool Esp32Online => _esp32Online;
 
-    public bool QuatBiKhoaGas => _quatKhoaGas;
-    public MoiTruong? MoiTruongCuoi => _moiTruong;
+    public bool QuatBiKhoaGas => Anh?.Khoa ?? _quatKhoaGas;
+    public MoiTruong? MoiTruongCuoi => Anh?.MoiTruong ?? _moiTruong;
     public TrangThaiCua Cua => _cua;
-    public bool? TrangThaiThietBi(ThietBi thietBi) => _thietBi.TryGetValue(thietBi, out var tin) ? tin.Bat : null;
+    public bool? TrangThaiThietBi(ThietBi thietBi) => Anh is { } a ? a.Doc(thietBi) : _thietBi.TryGetValue(thietBi, out var tin) ? tin.Bat : null;
 
     public bool? TrangThaiTuEsp32(ThietBi thietBi) =>
-        _thietBi.TryGetValue(thietBi, out var tin) && !tin.GiaLap ? tin.Bat : null;
+        Anh is { } a ? a.Doc(thietBi) : _thietBi.TryGetValue(thietBi, out var tin) && !tin.GiaLap ? tin.Bat : null;
 
     public void GhiTrangThaiGiaLap(ThietBi thietBi, bool bat)
     {
@@ -68,8 +70,9 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        if (_usb != null) _theoDoi = Task.Run(() => TheoDoiUsbAsync(_huy.Token), CancellationToken.None);
         _vongLap = Task.Run(() => VongKetNoiAsync(_huy.Token), CancellationToken.None);
-        _canhGac = new Timer(_ => KiemTraImLang(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
+        _canhGac = new Timer(_ => KiemTraImLang(), null, TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(250));
         return Task.CompletedTask;
     }
 
@@ -92,6 +95,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
             return;
         }
         if (_vongLap != null) await _vongLap;
+        if (_theoDoi != null) await _theoDoi;
     }
 
     // Doi broker trong appsettings.json: ngat ket noi cu, vong lap tu noi lai voi dia chi moi trong 5 s
@@ -223,7 +227,8 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
         switch (topic)
         {
             case MqttPayload.TopicEsp32:
-                DoiEsp32(payload.Trim() == "online");
+                if (payload.Trim() != "online") DoiEsp32(false);
+                else if (!e.ApplicationMessage.Retain) DoiEsp32(true);
                 break;
             case MqttPayload.TopicCuaState:
                 _cua = MqttPayload.DocCua(payload);
@@ -241,10 +246,10 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
                 if (!e.ApplicationMessage.Retain)
                 {
                     Interlocked.Exchange(ref _tinMoiTruongCuoi, Stopwatch.GetTimestamp());
-                    DoiEsp32(true);
                     if (MqttPayload.DocMoiTruong(payload, DateTime.Now) is { } mt) _moiTruong = mt;
+                    DocMoiTruong(payload);
+                    DoiEsp32(true);
                 }
-                DocMoiTruong(payload);
                 break;
             case MqttPayload.TopicCanhBao:
                 DocCanhBao(payload, e.ApplicationMessage.Retain);
@@ -279,7 +284,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
             _logger.LogWarning("Bỏ qua {Topic} vì payload sai dạng: {Payload}", MqttPayload.TopicCanhBao, payload);
     }
 
-    // Chi bao doi khi trang thai khoa quat doi (tin nay den moi 5 s)
+    // Chi bao doi khi trang thai khoa quat doi (tin nay den moi 1 s)
     private void DocMoiTruong(string payload)
     {
         if (MqttPayload.DocGasKhoaQuat(payload) is not bool khoa || khoa == _quatKhoaGas) return;
@@ -287,7 +292,7 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
         TrangThaiDoi?.Invoke(this, EventArgs.Empty);
     }
 
-    // ESP32 gui moi truong moi 5 s; im qua 12 s thi coi nhu mat, khong cho broker phat Last Will
+    // ESP32 gui moi truong moi 1 s; im qua 3,2 s thi coi nhu mat, khong cho broker phat Last Will
     private void KiemTraImLang()
     {
         long cuoi = Interlocked.Read(ref _tinMoiTruongCuoi);
@@ -295,10 +300,12 @@ public sealed class MqttService : IMqttService, IHostedService, IAsyncDisposable
         if (Stopwatch.GetElapsedTime(cuoi) > HanImLang) DoiEsp32(false);
     }
 
-    private void DoiEsp32(bool online)
+    internal void DoiEsp32(bool online)
     {
         if (_esp32Online == online) return;
+        if (online) Interlocked.Exchange(ref _tinMoiTruongCuoi, Stopwatch.GetTimestamp());
         _esp32Online = online;
+        if (online) _anh = null;
         if (online) _logger.LogInformation(SuKienLog.Esp32Online, "ESP32 online");
         else _logger.LogWarning(SuKienLog.Esp32Offline, "ESP32 offline, lệnh tới cửa sẽ bị chặn đến khi online lại");
         TrangThaiDoi?.Invoke(this, EventArgs.Empty);

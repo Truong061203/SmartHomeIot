@@ -303,17 +303,19 @@ Kiểm tra đầu ra của từng mốc trước khi triển khai mốc kế ti�
 
 ## 9. Cấu hình mạng V3.0 và demo
 
-Sketch V3.0-S6c hiện lấy Wi-Fi và `MQTT_BROKER_IP` từ `secrets.h`. Khi đổi mạng hoặc địa chỉ broker, sửa cấu hình rồi nạp lại sketch. Token Blynk được cấu hình trong app C#. [Các bước cấu hình hiện tại](../README.md#cấu-hình-wi-fi-và-mqtt)
+Từ bản có `UsbCauHinh.ino`, ESP32 lấy Wi-Fi và địa chỉ broker từ bộ nhớ `Preferences`; chưa lưu gì thì dùng `secrets.h` và `MQTT_BROKER_IP` lúc biên dịch. Nạp firmware một lần, sau đó đổi Wi-Fi và IP broker trong màn **Kết nối** của app khi cắm USB, không cần mở Arduino IDE. Token Blynk vẫn nhập trong app. [Các bước cấu hình](../README.md#cấu-hình-wi-fi-và-mqtt)
 
-Phần bật/tắt, quét và đổi Wi-Fi qua USB dưới đây là phương án dự kiến.
+Trạng thái: sketch biên dịch được (18/12); app build và test đạt. Chưa thử trên mạch.
 
-### Đầu vào và cách áp dụng
+### Đầu vào và cách áp dụng (bản gọn, A4-05)
 
-- **Bật hoặc tắt Wi-Fi của ESP32:** kết nối mạch qua USB, chọn cổng COM trong app C# và dùng công tắc **Wi-Fi**. Khi bật, ESP32 thử kết nối mạng đã lưu. Khi tắt, ESP32 ngắt Wi-Fi và MQTT, giữ lại cấu hình mạng. USB vẫn dùng được để bật Wi-Fi trở lại. Keypad, vân tay và cảnh báo gas tiếp tục hoạt động tại chỗ.
-- **Quét và đổi mạng:** khi Wi-Fi được bật, bấm **Quét Wi-Fi** để ESP32 tìm mạng 2,4 GHz. Chọn mạng hoặc nhập tên thủ công, nhập mật khẩu rồi bấm **Kết nối**. ESP32 báo kết quả về app và chỉ lưu mạng mới khi kết nối thành công. Nếu nhập sai hoặc bấm **Hủy**, giữ cấu hình đã lưu và thử quay lại mạng cũ nếu có.
-- **Lưu cấu hình trên ESP32:** lưu mạng đã kết nối thành công và trạng thái bật/tắt qua cả lần mất điện. Khi khởi động, ESP32 chỉ tự vào mạng đã lưu nếu Wi-Fi đang bật. Nạp firmware có hỗ trợ cấu hình qua USB một lần. Sau đó bật, tắt, quét và đổi Wi-Fi trong app C# mà không cần mở Arduino IDE, build hay nạp lại.
-- **Mosquitto:** chọn cách tìm broker phù hợp với mạng. App C# trên laptop có thể dùng `localhost`. ESP32 dùng địa chỉ laptop mà nó truy cập được trên mạng nội bộ. Broker và tường lửa Windows cần cho phép kết nối MQTT từ ESP32.
-- **Blynk:** trên V3.0, nhập và lưu token trong app C# trên laptop. ESP32 giữ thông tin Wi-Fi và MQTT. Màn hình báo riêng trạng thái **USB**, **Wi-Fi**, **MQTT** và **Blynk** để biết lỗi nằm ở bước nào.
+- **Giao thức:** USB 115200, mỗi lệnh một dòng JSON, ESP32 trả một dòng JSON cùng `id`. Lệnh: `handshake`, `status`, `scan`, `connect` (`ssid`, `pass`, `broker`). Dòng log thường của ESP32 bắt đầu bằng `[`, chỉ dòng `{` là phản hồi. Lệnh chứa mật khẩu không được in lại và không vào log.
+- **Quét và đổi mạng:** trong app chọn cổng COM, bấm **Quét Wi-Fi** (ESP32 chỉ thấy mạng 2,4 GHz), chọn mạng hoặc nhập tên, nhập mật khẩu và IP broker (tự điền IP LAN của laptop), bấm **Kết nối**. ESP32 thử mạng mới tối đa 15 s rồi thử nối TCP tới broker. Chỉ khi cả hai được mới lưu; sai thì giữ cấu hình cũ và nối lại mạng cũ. Mã lỗi: `WRONG_PASS`, `NO_AP`, `TIMEOUT`, `NO_BROKER`.
+- **Trong lúc thử mạng**, ESP32 vẫn đọc cảm biến và xử lý gas, nhưng vòng lặp chính bị giữ tới 15 s.
+- **Không làm ở bản này:** công tắc bật/tắt Wi-Fi, nút quên mạng.
+- **Lưu ý khi dùng:** đóng Serial Monitor của Arduino IDE (cổng chỉ một chương trình dùng được). App mở cổng với DTR/RTS tắt để ESP32 không bị reset.
+- **Mosquitto:** App C# trên laptop dùng `localhost`; ESP32 dùng IP LAN của laptop. Tường lửa Windows phải cho phép cổng 1883.
+- **Blynk:** nhập và lưu token trong app C# trên laptop.
 
 ### Chọn mạng cho phương án cấu hình qua USB
 
@@ -328,5 +330,5 @@ Quét Wi-Fi chỉ tìm tên mạng để ESP32 kết nối. Sau khi cả ESP32 v
 ### Đầu ra và kiểm tra
 
 - **S6b:** cho laptop và ESP32 vào cùng hotspot điện thoại. Dùng MQTT Explorer trên laptop để thử đèn/quạt và đối chiếu trạng thái MQTT với relay. Kiểm tra lại khi mất Internet nhưng hotspot vẫn hoạt động.
-- **A4-05, khi có màn cấu hình C#:** qua USB, bật Wi-Fi, quét và đổi sang hotspot điện thoại. Thử nhập sai mật khẩu hoặc hủy để xác nhận cấu hình cũ vẫn còn. Rút điện bật lại để kiểm tra ESP32 tự vào mạng đã lưu khi Wi-Fi bật. Tắt Wi-Fi trong app, khởi động lại và xác nhận Wi-Fi vẫn tắt. Bật lại qua USB, kiểm tra ESP32 kết nối lại mạng cũ. Cập nhật địa chỉ broker nếu IP laptop thay đổi.
+- **A4-05 (chưa thử trên mạch):** nạp firmware mới một lần. Qua USB quét và đổi sang hotspot điện thoại. Thử nhập sai mật khẩu, mạng 5 GHz, IP broker sai và xác nhận ESP32 giữ cấu hình cũ. Rút điện bật lại, xác nhận ESP32 tự vào mạng đã lưu. Đổi IP broker khi IP laptop thay đổi.
 - **Kiểm tra Blynk:** mất Internet thì dữ liệu Blynk tạm ngừng cập nhật. App C# vẫn điều khiển nội bộ nếu ESP32 tới được Mosquitto. Có Internet lại thì kiểm tra dashboard cập nhật trở lại. Khi mất cả Wi-Fi, kiểm tra keypad, vân tay và cảnh báo gas tại chỗ.
