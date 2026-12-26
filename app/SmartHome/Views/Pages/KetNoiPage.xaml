@@ -109,55 +109,112 @@
     <!-- Wi-Fi ESP32 qua USB (A4-05, thiet ke KN11-KN14) -->
     <Border Style="{StaticResource CardPanel}" Padding="28,20,28,24" Margin="0,18,0,18" VerticalAlignment="Top">
       <StackPanel>
-        <TextBlock Text="Wi-Fi ESP32 qua USB" Style="{StaticResource TenDong}"/>
-        <TextBlock Style="{StaticResource MoTaDong}" TextWrapping="Wrap"
-                   Text="Cắm ESP32 vào laptop bằng cáp USB để đổi Wi-Fi và địa chỉ broker. ESP32 chỉ lưu khi vào được mạng và tới được broker; sai thì giữ cấu hình cũ. Đóng Serial Monitor của Arduino IDE trước."/>
-        <Grid Margin="0,16,0,0">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <ComboBox Style="{StaticResource ComboCompact}" Width="260" HorizontalAlignment="Left"
-                    ItemsSource="{Binding CacCong}" SelectedItem="{Binding CongChon}" DisplayMemberPath="Cong"/>
-          <Button Grid.Column="1" Content="Làm mới" Style="{StaticResource ButtonCompactSecondary}" Padding="20,0"
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Ellipse Width="9" Height="9" Margin="12,0,8,0">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{StaticResource BrushStatusOff}"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding CoCong}" Value="True"><Setter Property="Fill" Value="{StaticResource BrushSuccess}"/></DataTrigger></Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding ThongBaoCong}" MaxWidth="340" TextWrapping="Wrap" VerticalAlignment="Center" Style="{StaticResource TextHint}"/>
+          </StackPanel>
+          <TextBlock Text="Cấu hình Wi-Fi ESP32" Style="{StaticResource TenDong}"/>
+        </DockPanel>
+        <ProgressBar Height="3" Margin="0,10,0,0" IsIndeterminate="True" Foreground="{StaticResource BrushSuccessDark}"
+                     Visibility="{Binding DangBan, Converter={StaticResource BoolToVisibility}}"/>
+        <StackPanel>
+          <StackPanel.Style>
+            <Style TargetType="StackPanel"><Style.Triggers>
+              <DataTrigger Binding="{Binding DangBan}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+            </Style.Triggers></Style>
+          </StackPanel.Style>
+        <WrapPanel Margin="0,14,0,0">
+          <Grid Width="330" Margin="0,0,10,0">
+          <ComboBox x:Name="CongUsb" Style="{StaticResource ComboCompact}" HorizontalAlignment="Stretch"
+                    ItemsSource="{Binding CacCong}" SelectedItem="{Binding CongChon}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type models:CongCom}">
+                <TextBlock Text="{Binding HienThi}" TextTrimming="CharacterEllipsis" ToolTip="{Binding HienThi}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Chưa chọn cổng USB" VerticalAlignment="Center" Margin="14,0,36,0" IsHitTestVisible="False">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource TextHint}">
+                <Setter Property="Visibility" Value="Collapsed"/>
+                <Style.Triggers><DataTrigger Binding="{Binding SelectedIndex, ElementName=CongUsb}" Value="-1"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+          </Grid>
+          <Button Content="Làm mới" Style="{StaticResource ButtonCompactSecondary}" Padding="16,0"
                   Command="{Binding LamMoiCongCommand}"/>
-        </Grid>
-        <TextBlock Text="{Binding ThongBaoCong}" Style="{StaticResource TextHint}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-
+          <TextBlock Text="{Binding TrangThaiMang}" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Style="{StaticResource TextHint}" Margin="14,6,0,6"/>
+        </WrapPanel>
+        <Border Height="1" Background="{StaticResource BrushStatusOff}" Opacity="0.35" Margin="0,18,0,0"/>
         <Grid Margin="0,18,0,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <StackPanel>
             <Grid>
-              <TextBlock Text="MẠNG TÌM THẤY" Style="{StaticResource LabelCaps}" VerticalAlignment="Center"/>
+              <TextBlock Text="MẠNG KHẢ DỤNG" Style="{StaticResource LabelCaps}" VerticalAlignment="Center"/>
               <Button Content="{Binding NhanQuet}" HorizontalAlignment="Right"
                       Style="{StaticResource ButtonCompactSecondary}" Padding="16,0" Command="{Binding QuetCommand}"/>
             </Grid>
+            <TextBlock Text="{Binding NhacMang}" Style="{StaticResource TextHint}" TextWrapping="Wrap" Margin="0,12,0,0"/>
             <ListBox ItemsSource="{Binding CacMang}" SelectedItem="{Binding MangChon}" MaxHeight="260" Margin="0,10,0,0"
-                     BorderThickness="0" Background="Transparent">
+                     BorderThickness="0" Background="Transparent"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListBox.ItemTemplate>
+                <!-- Thiet ke KN14: ten mang trai (gian ra), dBm phai -->
                 <DataTemplate DataType="{x:Type models:MangWifi}">
-                  <Grid Margin="2,4">
-                    <TextBlock Text="{Binding Ssid}" Style="{StaticResource TextBody}" FontWeight="Bold"/>
-                    <TextBlock HorizontalAlignment="Right" Style="{StaticResource TextMuted}">
-                      <Run Text="{Binding Rssi, Mode=OneWay}"/><Run Text=" dBm"/>
+                  <Grid Margin="6,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Ssid}" Style="{StaticResource TextBody}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Style="{StaticResource TextMuted}">
+                      <Run Text="{Binding BaoMat, Mode=OneWay}"/><Run Text="   ·   "/><Run Text="{Binding Rssi, Mode=OneWay}"/><Run Text=" dBm"/>
                     </TextBlock>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <TextBlock Text="ESP32 chỉ thấy mạng 2,4 GHz." Style="{StaticResource TextHint}" Margin="0,8,0,0"/>
+
           </StackPanel>
 
           <StackPanel Grid.Column="2">
-            <TextBlock Text="Mạng Wi-Fi" Style="{StaticResource TextLabel}"/>
+            <TextBlock Text="THÔNG TIN KẾT NỐI" Style="{StaticResource LabelCaps}" Margin="0,10,0,16"/>
+            <TextBlock Text="Tên Wi-Fi" Style="{StaticResource TextLabel}"/>
             <TextBox Text="{Binding Ssid, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputTextCompact}" Margin="0,5,0,0"/>
-            <TextBlock Text="Mật khẩu Wi-Fi" Style="{StaticResource TextLabel}" Margin="0,14,0,0"/>
-            <PasswordBox Style="{StaticResource InputPasswordCompact}" Margin="0,5,0,0"
-                         helpers:MatKhauBinding.MatKhau="{Binding MatKhauWifi}"/>
-            <TextBlock Text="IP broker (laptop)" Style="{StaticResource TextLabel}" Margin="0,14,0,0"/>
-            <TextBox Text="{Binding BrokerMoi, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputTextCompact}" Margin="0,5,0,0"/>
-            <Button Content="Kết nối" Style="{StaticResource ButtonCompact}" Padding="26,0" Margin="0,18,0,0"
+            <DockPanel Margin="0,14,0,5">
+              <CheckBox DockPanel.Dock="Right" Content="Hiện mật khẩu" IsChecked="{Binding HienMatKhau}"/>
+              <TextBlock Text="Mật khẩu Wi-Fi" Style="{StaticResource TextLabel}"/>
+            </DockPanel>
+            <Grid>
+              <PasswordBox helpers:MatKhauBinding.MatKhau="{Binding MatKhauWifi}">
+                <PasswordBox.Style>
+                  <Style TargetType="PasswordBox" BasedOn="{StaticResource InputPasswordCompact}">
+                    <Style.Triggers><DataTrigger Binding="{Binding HienMatKhau}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                  </Style>
+                </PasswordBox.Style>
+              </PasswordBox>
+              <TextBox Text="{Binding MatKhauWifi, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputTextCompact}"
+                       Visibility="{Binding HienMatKhau, Converter={StaticResource BoolToVisibility}}"/>
+            </Grid>
+            <TextBlock Text="IP broker MQTT trên laptop" Style="{StaticResource TextLabel}" Margin="0,14,0,5"/>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Tự tìm IP" Style="{StaticResource ButtonCompactSecondary}" Margin="10,0,0,0" Command="{Binding TimIpCommand}"/>
+              <TextBox Text="{Binding BrokerMoi, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputTextCompact}"/>
+            </DockPanel>
+            <Button Content="Kiểm tra và kết nối" Style="{StaticResource ButtonCompact}" Padding="22,0" Margin="0,18,0,0"
                     HorizontalAlignment="Left" Command="{Binding KetNoiWifiCommand}"/>
+            <TextBlock Text="ESP32 chỉ lưu khi kết nối được cả Wi-Fi và MQTT." Style="{StaticResource TextHint}" TextWrapping="Wrap" Margin="0,10,0,0"/>
           </StackPanel>
         </Grid>
-
+        </StackPanel>
         <TextBlock Text="{Binding ThongBaoWifi}" TextWrapping="Wrap" Margin="0,16,0,0" Style="{StaticResource ThongBaoWifi}"
                    Visibility="{Binding CoThongBaoWifi, Converter={StaticResource BoolToVisibility}}"/>
       </StackPanel>

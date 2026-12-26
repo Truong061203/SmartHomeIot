@@ -15,11 +15,11 @@ public sealed partial class KetNoiViewModel
     private readonly IUsbEspService _usb;
     private CancellationTokenSource? _huyUsb;
 
-    public ObservableCollection<EspUsb> CacCong { get; } = [];
+    public ObservableCollection<CongCom> CacCong { get; } = [];
     public ObservableCollection<MangWifi> CacMang { get; } = [];
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(QuetCommand), nameof(KetNoiWifiCommand))]
-    private EspUsb? _congChon;
+    private CongCom? _congChon;
 
     [ObservableProperty] private MangWifi? _mangChon;
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(KetNoiWifiCommand))] private string _ssid = "";
@@ -33,13 +33,70 @@ public sealed partial class KetNoiViewModel
 
     public string NhanQuet => DaQuet ? "Quét lại" : "Quét Wi-Fi";
     partial void OnDaQuetChanged(bool value) => OnPropertyChanged(nameof(NhanQuet));
-    public bool CoCong => CongChon is not null;
+    public bool CoCong => CongChon?.Esp is not null;
+    [ObservableProperty] private string _trangThaiMang = "";
+    [ObservableProperty] private string _nhacMang = "Cắm ESP32 để tự tìm mạng Wi-Fi.";
+    [ObservableProperty] private bool _hienMatKhau;
+    private bool _dangNapCong;
+    private bool _daDong;
+    private bool _canTim;
+    private int _thuLai;
+    private DateTime _lanThuKe;
     public bool CoThongBaoWifi => !string.IsNullOrEmpty(ThongBaoWifi);
     public bool WifiLoi => CoThongBaoWifi && !WifiThanhCong;
 
     partial void OnThongBaoWifiChanged(string value) => OnPropertyChanged(nameof(CoThongBaoWifi));
     partial void OnWifiThanhCongChanged(bool value) => OnPropertyChanged(nameof(WifiLoi));
-    partial void OnCongChonChanged(EspUsb? value) => OnPropertyChanged(nameof(CoCong));
+    partial void OnCongChonChanged(CongCom? value)
+    {
+        OnPropertyChanged(nameof(CoCong));
+        if (_dangNapCong) return;
+        XoaMang();
+        ThongBaoCong = CoCong ? "Đã nhận ESP32" : "Chưa nhận được phản hồi từ ESP32.";
+        if (CoCong && !DangBan) _ = QuetAsync();
+    }
+
+    partial void OnSsidChanged(string value)
+    {
+        MatKhauWifi = "";
+        HienMatKhau = false;
+    }
+
+    private void XoaMang()
+    {
+        CacMang.Clear();
+        MangChon = null;
+        Ssid = MatKhauWifi = TrangThaiMang = ThongBaoWifi = "";
+        DaQuet = HienMatKhau = WifiThanhCong = false;
+        NhacMang = "Cắm ESP32 để tự tìm mạng Wi-Fi.";
+    }
+
+    [RelayCommand]
+    private void TimIp() => BrokerMoi = DiaChiBrokerGoiY("127.0.0.1");
+
+    internal Task<string[]> DocCongAsync() => Task.Run(_usb.CongHienTai);
+
+    internal async Task KiemTraCongAsync(string[] cong)
+    {
+        if (_daDong) return;
+        bool doi = !cong.Order().SequenceEqual(CacCong.Select(c => c.Cong).Order());
+        if (doi && !_dangNapCong)
+        {
+            if (!_canTim) _thuLai = 0;
+            _canTim = true;
+            if (CongChon != null && !cong.Contains(CongChon.Cong))
+            {
+                _huyUsb?.Cancel();
+                CongChon = null;
+                CacCong.Clear();
+                ThongBaoCong = "Đã ngắt USB. Cắm lại ESP32 để tự kết nối.";
+            }
+        }
+        if (DangBan || _dangNapCong) return;
+        if (!_canTim && (CoCong || cong.Length == 0 || _thuLai >= 5 || DateTime.UtcNow < _lanThuKe)) return;
+        _canTim = false;
+        await LamMoiCongAsync();
+    }
 
     partial void OnMangChonChanged(MangWifi? value)
     {
@@ -55,38 +112,54 @@ public sealed partial class KetNoiViewModel
     [RelayCommand]
     private async Task LamMoiCongAsync()
     {
-        const string dangTim = "Đang tìm ESP32 trên các cổng COM...";
+        if (DangBan || _daDong) return;
+        var cu = CongChon?.Cong;
+        const string dangTim = "Đang tìm ESP32…";
         await ChayUsbAsync(async ct =>
         {
             ThongBaoCong = dangTim;
             var kq = await _usb.TimEspAsync(ct);
             ct.ThrowIfCancellationRequested();
-            CacCong.Clear();
-            foreach (var e in kq.Esp) CacCong.Add(e);
-            CongChon = CacCong.FirstOrDefault();
-            ThongBaoCong = CongChon is not null
-                ? $"Đã nhận ESP32 · {CongChon.Cong} · {CongChon.Ten} · fw {CongChon.PhienBan}"
-                : kq.CongBan.Count > 0
-                    ? $"Không thấy ESP32. {string.Join(", ", kq.CongBan)} đang bị chương trình khác dùng (đóng Serial Monitor của Arduino IDE rồi bấm Làm mới)."
-                    : "Không thấy ESP32. Kiểm tra cáp USB và driver, rồi bấm Làm mới.";
+            _dangNapCong = true;
+            try
+            {
+                CacCong.Clear();
+                foreach (var c in kq.DanhSach) CacCong.Add(c);
+                CongChon = CacCong.FirstOrDefault(c => c.Cong == cu && c.Esp != null)
+                    ?? CacCong.FirstOrDefault(c => c.Esp != null) ?? CacCong.FirstOrDefault();
+            }
+            finally { _dangNapCong = false; }
+            if (!CoCong || cu != CongChon?.Cong) XoaMang();
+            ThongBaoCong = ThongBaoTimCong(kq, CongChon);
+            _canTim = false;
+            _thuLai = CoCong ? 0 : _thuLai + 1;
+            _lanThuKe = DateTime.UtcNow.AddSeconds(3);
         }, "Không tìm được cổng COM, vui lòng thử lại.");
-        // Loi lot ra thi ChayAsync da bao; khong de dong chu ket o "Dang tim"
         if (ThongBaoCong == dangTim) ThongBaoCong = "Tìm ESP32 bị lỗi. Bấm Làm mới để thử lại.";
+        if (!_daDong && CoCong && !_canTim && Loi == null && (!DaQuet || cu != CongChon?.Cong))
+            await QuetAsync();
     }
 
     [RelayCommand(CanExecute = nameof(CoCong))]
     private async Task QuetAsync()
     {
+        if (!CoCong || DangBan) return;
         await ChayUsbAsync(async ct =>
         {
             ThongBaoWifi = "";
+            NhacMang = "Đang quét mạng 2,4 GHz…";
+            CacMang.Clear();
+            DaQuet = false;
             var kq = await _usb.QuetWifiAsync(CongChon!.Cong, ct);
             ct.ThrowIfCancellationRequested();
-            if (!kq.Ok) { WifiThatBai(kq.Loi); return; }
-            CacMang.Clear();
+            TrangThaiMang = kq.TrangThai;
+            if (!kq.Ok) { NhacMang = "Quét chưa thành công. Hãy thử lại."; WifiThatBai(kq.Loi); return; }
             foreach (var m in kq.DanhSachMang) CacMang.Add(m);
             DaQuet = true;
+            NhacMang = CacMang.Count == 0 ? "Không tìm thấy mạng 2,4 GHz. Bạn có thể nhập tên mạng bên phải."
+                : $"Tìm thấy {CacMang.Count} mạng 2,4 GHz";
         }, "Không quét được Wi-Fi, vui lòng thử lại.");
+        if (Loi != null) NhacMang = Loi;
     }
 
     [RelayCommand(CanExecute = nameof(DuDieuKien))]
@@ -101,9 +174,23 @@ public sealed partial class KetNoiViewModel
             ct.ThrowIfCancellationRequested();
             if (!kq.Ok) { WifiThatBai(kq.Loi); return; }
             WifiThanhCong = true;
+            HienMatKhau = false;
+            TrangThaiMang = $"Wi-Fi {Ssid.Trim()}   ·   IP {kq.Ip}   ·   MQTT đã kiểm tra";
             ThongBaoWifi = $"Đã lưu trên ESP32. Nó vào mạng {Ssid.Trim()} (IP {kq.Ip}) và tới được broker.";
             MatKhauWifi = "";
         }, "Không gửi được cấu hình cho ESP32, vui lòng thử lại.");
+    }
+
+    private static string ThongBaoTimCong(KetQuaTimEsp kq, CongCom? chon)
+    {
+        if (chon?.Esp != null) return "Đã nhận ESP32";
+        if (kq.CongBan.Count > 0)
+            return $"Không thấy ESP32. {string.Join(", ", kq.CongBan)} đang bị chương trình khác dùng (đóng Serial Monitor của Arduino IDE rồi bấm Làm mới).";
+        if (chon is not null)
+            return $"{chon.Cong} ({chon.MoTa}) không trả lời. Kiểm tra đã nạp firmware mới chưa, rồi bấm Làm mới.";
+        return kq.DanhSach.Count > 0
+            ? "Không thấy ESP32 trên các cổng này. Kiểm tra cáp USB và driver, rồi bấm Làm mới."
+            : "Đang chờ ESP32 qua USB";
     }
 
     private void WifiThatBai(LoiUsb loi)
@@ -130,7 +217,7 @@ public sealed partial class KetNoiViewModel
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 // Rời trang trong lúc tìm COM, quét hoặc kết nối Wi-Fi.
-                ThongBaoCong = "";
+                if (!_canTim) ThongBaoCong = "";
             }
         }, loi);
 

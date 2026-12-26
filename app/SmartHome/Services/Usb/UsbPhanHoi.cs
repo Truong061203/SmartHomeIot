@@ -37,6 +37,15 @@ public static class UsbPhanHoi
         return new EspUsb(cong, "SmartHome", LayChuoi(r, "fw"), r.TryGetProperty("configured", out var c) && c.ValueKind == JsonValueKind.True);
     }
 
+    internal static string DocTrangThai(string? dong)
+    {
+        if (dong == null || !Doc(dong, out var r) || !Ok(r)) return "";
+        if (!r.TryGetProperty("wifi", out var wifi) || wifi.ValueKind != JsonValueKind.True)
+            return "ESP32 chưa kết nối Wi-Fi";
+        bool broker = r.TryGetProperty("broker", out var b) && b.ValueKind == JsonValueKind.True;
+        return $"Wi-Fi {LayChuoi(r, "ssid")}   ·   IP {LayChuoi(r, "ip")}   ·   MQTT {(broker ? "đã kết nối" : "chưa kết nối")}";
+    }
+
     public static KetQuaUsb DocQuet(string dong)
     {
         if (!Doc(dong, out var r)) return new KetQuaUsb(LoiUsb.KhongTraLoi);

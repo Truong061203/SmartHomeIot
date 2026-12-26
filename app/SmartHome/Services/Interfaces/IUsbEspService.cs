@@ -5,7 +5,8 @@ namespace SmartHome.Services.Interfaces;
 // Doi Wi-Fi / dia chi broker cua ESP32 qua cap USB (mat khau Wi-Fi khong duoc ghi log)
 public interface IUsbEspService
 {
-    // Thu handshake tren tung cong COM, chi tra ve cong co ESP32 tra loi
+    string[] CongHienTai();
+    // Thu handshake tren cong USB, bo qua Bluetooth
     Task<KetQuaTimEsp> TimEspAsync(CancellationToken ct = default);
 
     Task<KetQuaUsb> QuetWifiAsync(string cong, CancellationToken ct = default);

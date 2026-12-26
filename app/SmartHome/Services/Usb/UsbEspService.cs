@@ -10,7 +10,7 @@ public sealed partial class UsbEspService : IUsbEspService
 {
     private const int Baud = 115200;
     private const int ThuHandshake = 3;
-    private const int ChoHandshakeMs = 1500;
+    private const int ChoHandshakeMs = 750;
     private const int ChoQuetMs = 10000;
     private const int ChoKetNoiMs = 25000;   // ESP32 thu mang toi da 15 s + thu broker
 
@@ -19,38 +19,66 @@ public sealed partial class UsbEspService : IUsbEspService
 
     public UsbEspService(ILogger<UsbEspService> logger) => _logger = logger;
 
-    public Task<KetQuaTimEsp> TimEspAsync(CancellationToken ct = default) => Task.Run(() =>
+    private string? _uuTien;
+    public string[] CongHienTai() => LocUsb(SerialPort.GetPortNames(), DocTenCong());
+
+    internal static string[] LocUsb(IEnumerable<string> ports, Dictionary<string, (string MoTa, bool QuaUsb)> ten) =>
+        ports.Where(c => ten.TryGetValue(c, out var t) && t.QuaUsb).Distinct().Order().ToArray();
+
+    // Chi thu cac cong USB; cong nao ESP32 tra loi handshake thi gan Esp
+    public Task<KetQuaTimEsp> TimEspAsync(CancellationToken ct = default) => Task.Run(() => DungDuPhong(() =>
     {
-        var thay = new List<EspUsb>();
+        var ten = DocTenCong();
+        var ds = new List<CongCom>();
         var ban = new List<string>();
-        foreach (string cong in SerialPort.GetPortNames().Order())
+        var ports = LocUsb(SerialPort.GetPortNames(), ten);
+        if (!ports.Contains(_uuTien)) _uuTien = null;
+        foreach (string cong in ports.OrderByDescending(c => c == _uuTien))
         {
             ct.ThrowIfCancellationRequested();
-            var kq = Handshake(cong, ct, out var loi);
-            _logger.LogDebug("Thử cổng {Cong}: {KetQua}", cong, kq is not null ? "ESP32" : loi.ToString());
-            if (kq is not null) thay.Add(kq);
-            else if (loi == LoiUsb.CongBan) ban.Add(cong);
+            var esp = Handshake(cong, ct, out var loi);
+            var (moTa, quaUsb) = ten.TryGetValue(cong, out var t) ? t : ("Cổng nối tiếp", false);
+            _logger.LogDebug("Thử cổng {Cong} ({MoTa}): {KetQua}", cong, moTa, esp is not null ? "ESP32" : loi.ToString());
+            ds.Add(new CongCom(cong, moTa, quaUsb, esp));
+            if (esp != null) _uuTien ??= cong;
+            if (esp is null && loi == LoiUsb.CongBan) ban.Add(cong);
         }
-        _logger.LogInformation("Tìm ESP32 qua USB: thấy {Thay} bo mạch, cổng đang bận: {Ban}", thay.Count, string.Join(", ", ban));
-        return new KetQuaTimEsp(thay, ban);
-    }, ct);
+        _logger.LogInformation("Tìm ESP32 qua USB: {SoCong} cổng, {SoEsp} bo mạch trả lời, cổng đang bận: {Ban}",
+            ds.Count, ds.Count(c => c.Esp is not null), string.Join(", ", ban));
+        return new KetQuaTimEsp(ds, ban);
+    }), ct);
 
-    public Task<KetQuaUsb> QuetWifiAsync(string cong, CancellationToken ct = default) => Task.Run(() =>
+    public Task<KetQuaUsb> QuetWifiAsync(string cong, CancellationToken ct = default) => Task.Run(() => DungDuPhong(() =>
     {
+        var tt = UsbPhanHoi.DocTrangThai(GuiLenh(cong, "status", null, null, null, 1200, ct, out _));
         var kq = GuiLenh(cong, "scan", null, null, null, ChoQuetMs, ct, out var loi);
-        return kq is null ? new KetQuaUsb(loi) : UsbPhanHoi.DocQuet(kq);
-    }, ct);
+        var result = kq is null ? new KetQuaUsb(loi) : UsbPhanHoi.DocQuet(kq);
+        _logger.LogInformation("Quét Wi-Fi {Cong}: {Loi}, {SoMang} mạng", cong, result.Loi, result.DanhSachMang.Count);
+        return result with { TrangThai = tt };
+    }), ct);
 
     public Task<KetQuaUsb> KetNoiAsync(string cong, string ssid, string matKhau, string broker, CancellationToken ct = default) =>
-        Task.Run(() =>
+        Task.Run(() => DungDuPhong(() =>
         {
+            if (Handshake(cong, ct, out var err) == null) return new KetQuaUsb(err);
             // Khong log matKhau
             _logger.LogInformation("Gửi cấu hình Wi-Fi {Ssid} và broker {Broker} cho ESP32 qua {Cong}", ssid, broker, cong);
             var kq = GuiLenh(cong, "connect", ssid, matKhau, broker, ChoKetNoiMs, ct, out var loi);
             var ketQua = kq is null ? new KetQuaUsb(loi) : UsbPhanHoi.DocKetNoi(kq);
             _logger.LogInformation("ESP32 trả lời cấu hình Wi-Fi: {Loi}", ketQua.Loi);
             return ketQua;
-        }, ct);
+        }), ct);
+
+    // Khong do cong chua xac minh la USB.
+    private Dictionary<string, (string MoTa, bool QuaUsb)> DocTenCong()
+    {
+        try { return TenCongCom.Doc(); }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            _logger.LogDebug(ex, "Không xác định được cổng USB từ registry");
+            return [];
+        }
+    }
 
     private EspUsb? Handshake(string cong, CancellationToken ct, out LoiUsb loi)
     {

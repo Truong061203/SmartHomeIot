@@ -45,6 +45,17 @@ public sealed partial class UsbEspService
     private string? _cong;
     private int _ma;
     private int _loiLienTiep;
+    private int _dangCauHinh;   // > 0: man Ket noi dang tim cong / quet / gui Wi-Fi, du phong khong cham cong
+
+    internal bool DangCauHinh => Volatile.Read(ref _dangCauHinh) > 0;
+
+    // Chay viec cau hinh qua USB; trong luc do DocUsb tra null ngay
+    private T DungDuPhong<T>(Func<T> viec)
+    {
+        Interlocked.Increment(ref _dangCauHinh);
+        try { return viec(); }
+        finally { Interlocked.Decrement(ref _dangCauHinh); }
+    }
 
     internal void DongCong()
     {
@@ -80,6 +91,7 @@ public sealed partial class UsbEspService
 
     internal AnhUsb? DocUsb(ThietBi? tb, bool bat, CancellationToken ct)
     {
+        if (DangCauHinh) return null;
         lock (_bus)
         {
             ct.ThrowIfCancellationRequested();
@@ -87,9 +99,10 @@ public sealed partial class UsbEspService
             string? congChon = _cong;
             if (_ma == 0)
             {
-                var ds = CongUsb().Distinct().Where(c => _cong == null || c == _cong).ToArray();
-                if (ds.Length != 1) return null;
-                congChon = ds[0];
+                var ds = CongUsb().Distinct().ToArray();
+                if (_cong != null && ds.Contains(_cong)) congChon = _cong;
+                else if (ds.Length == 1) congChon = ds[0];
+                else return null;
             }
             string Tao(int id) => JsonSerializer.Serialize(new { v = 1, id, cmd = tb == null ? "live" : "set",
                 ack = _ma, device = tb == null ? "" : AnhUsb.MaThietBi(tb.Value), value = bat ? "ON" : "OFF" });

@@ -27,6 +27,7 @@ public sealed partial class KetNoiViewModel : ViewModelBase, IDisposable
         _ = LamMoiCongAsync();
         _mqtt.TrangThaiDoi += KhiDoi;
         _blynk.TrangThaiDoi += KhiDoi;
+        BatDauDoCong();
     }
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(KiemTraCommand), nameof(LuuCommand))]
@@ -96,6 +97,8 @@ public sealed partial class KetNoiViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _daDong = true;
+        DungDoCong();
         _mqtt.TrangThaiDoi -= KhiDoi;
         _blynk.TrangThaiDoi -= KhiDoi;
         _huyUsb?.Cancel();

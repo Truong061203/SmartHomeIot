@@ -27,7 +27,8 @@ public sealed partial class MqttService
                 {
                     if (Esp32Online)
                     {
-                        _usb!.DongCong();
+                        // Man Ket noi dang dung cong thi de no tu dong khi xong
+                        if (!_usb!.DangCauHinh) _usb.DongCong();
                         _anh = null;
                         _loiDoc = 0;
                     }
