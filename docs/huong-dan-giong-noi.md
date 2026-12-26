@@ -23,7 +23,7 @@ Bấm mic hoặc Space để nói, bấm lại để gửi ngay. Bộ lọc RMS 
 - Thử im lặng 8 giây, dừng bằng tay sát lúc tự dừng và rời trang khi đang ghi. Kiểm tra không phát sinh lệnh trùng. Thử hỏi “nhiệt độ bao nhiêu” và “có gas không”.
 - Đo khi nói liên tục và sau khi nghỉ 60 giây. Ghi riêng thời gian thu âm, nhận dạng Zipformer và chờ ESP32 xác nhận. Màn hình báo “Đã bật/Đã tắt, ESP32 đã xác nhận” khi nhận đúng topic state; “Đã gửi lệnh” chỉ xác nhận gửi MQTT (chế độ mock khi ESP32 offline). Để kiểm tra ESP32 thật, dùng CheDoMock=false.
 
-Xem [ghi chú thử nghiệm Whisper trước khi chuyển sang Zipformer](archive/giong-noi-whisper-2026-12-16.md) để đối chiếu lịch sử.
+Ghi chú thử nghiệm Whisper trước khi chuyển sang Zipformer đã gỡ khỏi repo; bản cuối nằm trong lịch sử git ở commit 70afd49.
 
 ## Phản hồi Hoài My offline
 

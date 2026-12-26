@@ -65,7 +65,6 @@ SmartHomeIot/
     ├── firmware-v3-plan.md         # Kế hoạch firmware V3.0 (MQTT) đã duyệt
     ├── blynk-dashboard.md          # Thiết lập điều khiển từ xa
     ├── huong-dan-giong-noi.md       # Cài đặt và kiểm tra Zipformer
-    ├── archive/                    # Ghi chú kỹ thuật lịch sử
     └── course-project/             # Tài liệu đồ án cơ sở ngành
         └── report.docx
 ```
