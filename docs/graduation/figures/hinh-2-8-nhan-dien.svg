@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="Times New Roman" font-size="36" fill="#000">
+<defs><marker id="m" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse" ><path d="M0,0 L16,7 L0,14 z"/></marker></defs>
+<rect width="1600" height="800" fill="#fff"/>
+<rect x="4" y="6" width="338" height="190" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="173.0" y="70.0" text-anchor="middle" font-size="36" font-weight="bold">Khung hình</text>
+<text x="173.0" y="113.0" text-anchor="middle" font-size="36">webcam</text>
+<text x="173.0" y="156.0" text-anchor="middle" font-size="36">1280×720</text>
+<rect x="422" y="6" width="338" height="190" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="591.0" y="48.5" text-anchor="middle" font-size="36" font-weight="bold">Tìm mặt</text>
+<text x="591.0" y="91.5" text-anchor="middle" font-size="36">SCRFD</text>
+<text x="591.0" y="134.5" text-anchor="middle" font-size="36">khung mặt</text>
+<text x="591.0" y="177.5" text-anchor="middle" font-size="36">5 điểm mốc</text>
+<rect x="840" y="6" width="338" height="190" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="1009.0" y="70.0" text-anchor="middle" font-size="36" font-weight="bold">Căn mặt</text>
+<text x="1009.0" y="113.0" text-anchor="middle" font-size="36">theo 5 điểm mốc</text>
+<text x="1009.0" y="156.0" text-anchor="middle" font-size="36">112×112</text>
+<rect x="1258" y="6" width="338" height="190" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="1427.0" y="48.5" text-anchor="middle" font-size="36" font-weight="bold">Rút đặc trưng</text>
+<text x="1427.0" y="91.5" text-anchor="middle" font-size="36">MobileFaceNet</text>
+<text x="1427.0" y="134.5" text-anchor="middle" font-size="36">(ArcFace)</text>
+<text x="1427.0" y="177.5" text-anchor="middle" font-size="36">véc-tơ 512 chiều</text>
+<line x1="342" y1="101" x2="422" y2="101" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="760" y1="101" x2="840" y2="101" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="1178" y1="101" x2="1258" y2="101" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="1427.0" y1="196" x2="1427.0" y2="310" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<rect x="1258" y="310" width="338" height="160" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="1427.0" y="380.5" text-anchor="middle" font-size="36" font-weight="bold">So khớp</text>
+<text x="1427.0" y="423.5" text-anchor="middle" font-size="36">độ giống cosine</text>
+<polygon points="840,390 1009.0,265 1178,390 1009.0,515" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="1009.0" y="382.0" text-anchor="middle" font-size="36">Độ giống</text>
+<text x="1009.0" y="422.0" text-anchor="middle" font-size="36">đạt ngưỡng?</text>
+<polygon points="422,390 591.0,265 760,390 591.0,515" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="591.0" y="382.0" text-anchor="middle" font-size="36">Cách người</text>
+<text x="591.0" y="422.0" text-anchor="middle" font-size="36">thứ hai đủ xa?</text>
+<rect x="4" y="310" width="338" height="160" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<text x="173.0" y="402.0" text-anchor="middle" font-size="36" font-weight="bold">Người quen</text>
+<line x1="1258" y1="390" x2="1178" y2="390" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="840" y1="390" x2="760" y2="390" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="422" y1="390" x2="342" y2="390" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<text x="800" y="370" text-anchor="middle" font-size="34" font-style="italic">Có</text>
+<line x1="1009.0" y1="515" x2="1009.0" y2="640" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<text x="1027.0" y="580" text-anchor="start" font-size="34" font-style="italic">Không</text>
+<text x="382" y="370" text-anchor="middle" font-size="34" font-style="italic">Có</text>
+<line x1="591.0" y1="515" x2="591.0" y2="640" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<text x="609.0" y="580" text-anchor="start" font-size="34" font-style="italic">Không</text>
+<rect x="840" y="640" width="338" height="150" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<text x="1009.0" y="727.0" text-anchor="middle" font-size="36" font-weight="bold">Người lạ</text>
+<rect x="422" y="640" width="338" height="150" fill="#e6e6e6" stroke="#000" stroke-width="3"/>
+<text x="591.0" y="705.5" text-anchor="middle" font-size="36" font-weight="bold">Chưa chắc chắn</text>
+<text x="591.0" y="748.5" text-anchor="middle" font-size="36">không nhận là ai</text>
+<path d="M1258,610 V768 A169.0,24 0 0 0 1596,768 V610" fill="#fff" stroke="#000" stroke-width="3"/><ellipse cx="1427.0" cy="610" rx="169.0" ry="24" fill="#fff" stroke="#000" stroke-width="3"/>
+<text x="1427.0" y="700.5" text-anchor="middle" font-size="36" font-weight="bold">SQLite</text>
+<text x="1427.0" y="743.5" text-anchor="middle" font-size="36">véc-tơ đã đăng ký</text>
+<line x1="1427.0" y1="586" x2="1427.0" y2="470" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+</svg>

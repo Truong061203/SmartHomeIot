@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="Times New Roman" font-size="36" fill="#000">
+<defs><marker id="m" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse" ><path d="M0,0 L16,7 L0,14 z"/></marker></defs>
+<rect width="1600" height="800" fill="#fff"/>
+<rect x="8" y="8" width="970" height="784" fill="none" stroke="#000" stroke-width="2.5" stroke-dasharray="14 9"/>
+<text x="493" y="52" text-anchor="middle" font-size="36" font-style="italic">Laptop trong nhà</text>
+<rect x="28" y="80" width="250" height="690" fill="#f2f2f2" stroke="#000" stroke-width="3"/>
+<text x="153.0" y="415.5" text-anchor="middle" font-size="36" font-weight="bold">Ứng dụng</text>
+<text x="153.0" y="458.5" text-anchor="middle" font-size="36" font-weight="bold">C#</text>
+<rect x="700" y="80" width="258" height="690" fill="#f2f2f2" stroke="#000" stroke-width="3"/>
+<text x="829.0" y="415.5" text-anchor="middle" font-size="36" font-weight="bold">Broker</text>
+<text x="829.0" y="458.5" text-anchor="middle" font-size="36" font-weight="bold">Mosquitto</text>
+<rect x="1356" y="80" width="236" height="690" fill="#f2f2f2" stroke="#000" stroke-width="3"/>
+<text x="1474.0" y="437.0" text-anchor="middle" font-size="36" font-weight="bold">ESP32</text>
+<text x="489.0" y="118" text-anchor="middle" font-size="36" font-weight="bold">Lệnh</text>
+<text x="489.0" y="160" text-anchor="middle" font-size="34">home/den/&lt;phòng>/set</text>
+<text x="489.0" y="200" text-anchor="middle" font-size="34">home/quat/set</text>
+<text x="489.0" y="240" text-anchor="middle" font-size="34">home/cua/set</text>
+<text x="489.0" y="280" text-anchor="middle" font-size="34">home/cua/pin/set</text>
+<line x1="278" y1="308" x2="700" y2="308" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="700" y1="358" x2="278" y2="358" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<text x="489.0" y="404" text-anchor="middle" font-size="34" font-weight="bold">Phản hồi</text>
+<text x="489.0" y="448" text-anchor="middle" font-size="34">home/den/&lt;phòng>/state</text>
+<text x="489.0" y="489" text-anchor="middle" font-size="34">home/quat/state</text>
+<text x="489.0" y="530" text-anchor="middle" font-size="34">home/cua/state</text>
+<text x="489.0" y="571" text-anchor="middle" font-size="34">home/cua/ketqua</text>
+<text x="489.0" y="612" text-anchor="middle" font-size="34">home/cua/pin/ketqua</text>
+<text x="489.0" y="653" text-anchor="middle" font-size="34">home/moitruong</text>
+<text x="489.0" y="694" text-anchor="middle" font-size="34">home/canhbao</text>
+<text x="489.0" y="735" text-anchor="middle" font-size="34">home/esp32/status</text>
+<text x="1167.0" y="118" text-anchor="middle" font-size="36" font-weight="bold">Lệnh</text>
+<text x="1167.0" y="160" text-anchor="middle" font-size="34">home/den/&lt;phòng>/set</text>
+<text x="1167.0" y="200" text-anchor="middle" font-size="34">home/quat/set</text>
+<text x="1167.0" y="240" text-anchor="middle" font-size="34">home/cua/set</text>
+<text x="1167.0" y="280" text-anchor="middle" font-size="34">home/cua/pin/set</text>
+<line x1="958" y1="308" x2="1356" y2="308" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<line x1="1356" y1="358" x2="958" y2="358" stroke="#000" stroke-width="3" marker-end="url(#m)"/>
+<text x="1167.0" y="404" text-anchor="middle" font-size="34" font-weight="bold">Phản hồi</text>
+<text x="1167.0" y="448" text-anchor="middle" font-size="34">home/den/&lt;phòng>/state</text>
+<text x="1167.0" y="489" text-anchor="middle" font-size="34">home/quat/state</text>
+<text x="1167.0" y="530" text-anchor="middle" font-size="34">home/cua/state</text>
+<text x="1167.0" y="571" text-anchor="middle" font-size="34">home/cua/ketqua</text>
+<text x="1167.0" y="612" text-anchor="middle" font-size="34">home/cua/pin/ketqua</text>
+<text x="1167.0" y="653" text-anchor="middle" font-size="34">home/moitruong</text>
+<text x="1167.0" y="694" text-anchor="middle" font-size="34">home/canhbao</text>
+<text x="1167.0" y="735" text-anchor="middle" font-size="34">home/esp32/status</text>
+</svg>
